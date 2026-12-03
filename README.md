@@ -150,7 +150,7 @@ There is **no custom server**. The browser talks to Supabase directly. The sched
 | `tools/` | Seed SQL generator |
 | `docs/` | Viva guide, project prompt, reference PDFs, screenshots |
 
-`readforsalmanlab10.md` is a plain-language project tree and Git/GitHub guide.
+
 
 </details>
 
