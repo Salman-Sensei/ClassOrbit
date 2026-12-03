@@ -1,0 +1,186 @@
+  @import 'tailwindcss';
+
+/* =====================================================================
+   Design tokens
+   Two themes with one identity:
+     "Slate" (default)  a lecture-hall chalkboard: deep blue-green slate, chalk text, marigold accent
+     "Paper"            the printed department timetable: cool paper, ink lines, same marigold
+   Courses are coloured like highlighter pens: one hue per course, lightness set per theme.
+   ===================================================================== */
+:root,
+:root[data-theme='dark'] {
+  --bg: #0c1312;
+  --panel: #101a19;
+  --surface: #152120;
+  --raised: #1b2b29;
+  --line: #243735;
+  --line-strong: #3b5753;
+  --ink: #e7eee9;
+  --muted: #94a9a3;
+  --faint: #62786f;
+  --accent: #ffb627;
+  --accent-ink: #1b1303;
+  --accent-text: #ffc857;
+  --lagoon: #3fd0c9;
+  --danger: #ff6f61;
+  --ok: #62d69c;
+  --course-l: 64%;
+  --course-bg-l: 22%;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 30px -18px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #f1f3ee;
+  --panel: #e8ece5;
+  --surface: #ffffff;
+  --raised: #f6f8f3;
+  --line: #cdd6cd;
+  --line-strong: #1c2b28;
+  --ink: #14201e;
+  --muted: #53665f;
+  --faint: #8a998f;
+  --accent: #ffb627;
+  --accent-ink: #1b1303;
+  --accent-text: #8a5a00;
+  --lagoon: #0b7a74;
+  --danger: #c0352a;
+  --ok: #1b8a57;
+  --course-l: 38%;
+  --course-bg-l: 90%;
+  --shadow: 0 1px 2px rgb(20 32 30 / 0.06), 0 10px 24px -16px rgb(20 32 30 / 0.25);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-lagoon: var(--lagoon);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* quiet scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+/* ---------------------------------------------------------------------
+   The timetable grid: ink lines like the printed one, highlighter blocks
+   --------------------------------------------------------------------- */
+.tt {
+  display: grid;
+  grid-template-columns: 3.6rem repeat(5, minmax(7.5rem, 1fr));
+  grid-template-rows: 2.4rem repeat(9, var(--row, 4.25rem));
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 52rem;
+}
+.tt-head {
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 600; font-size: 0.85rem;
+  background: var(--panel); border-bottom: 2px solid var(--line-strong); border-left: 1px solid var(--line);
+}
+.tt-time {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 0.68rem; color: var(--muted); line-height: 1.15;
+  background: var(--panel); border-top: 1px solid var(--line);
+}
+.tt-time b { font-family: var(--font-display); font-size: 0.95rem; color: var(--ink); font-weight: 600; }
+.tt-cell { border-left: 1px solid var(--line); border-top: 1px solid var(--line); position: relative; }
+.tt-cell[data-target='ok'] { background: color-mix(in oklab, var(--ok) 16%, transparent); cursor: pointer; }
+.tt-cell[data-target='ok']:hover { background: color-mix(in oklab, var(--ok) 34%, transparent); }
+.tt-cell[data-target='no'] {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--danger) 12%, transparent) 6px 7px);
+}
+.tt-block {
+  --h: 200;
+  margin: 2px; padding: 0.35rem 0.5rem 0.35rem 0.6rem; min-width: 0; text-align: left;
+  display: flex; flex-direction: column; gap: 0.1rem; overflow: hidden;
+  border-radius: 7px; border: 0; color: var(--ink); cursor: default;
+  background: hsl(var(--h) 55% var(--course-bg-l));
+  box-shadow: inset 4px 0 0 hsl(var(--h) 75% var(--course-l));
+  font-size: 0.74rem; line-height: 1.25;
+}
+.tt-block .t { font-weight: 600; font-size: 0.78rem; line-height: 1.2; }
+.tt-block .m { color: var(--muted); font-size: 0.7rem; }
+.tt-block[data-clickable='true'] { cursor: pointer; }
+.tt-block[data-clickable='true']:hover { filter: brightness(1.12); }
+.tt-block[data-selected='true'] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tt-block[data-locked='true'] { box-shadow: inset 4px 0 0 var(--lagoon); }
+.tt-stack { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tt-stack > .tt-block { flex: 1 1 0; margin-block: 1px; }
+
+/* print = "Save as PDF" */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .print-area { padding: 0 !important; }
+  .tt { --row: 3.2rem; min-width: 0; width: 100%; break-inside: avoid; }
+  .print-page { break-after: page; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------------------------------------------------------------------
+   Landing page
+   --------------------------------------------------------------------- */
+.fb-board {
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: 2.2rem repeat(5, 5.4rem);
+  gap: 6px;
+  padding: 10px;
+  border: 2px solid var(--line-strong);
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(5.4rem + 5px), var(--line) calc(5.4rem + 5px) calc(5.4rem + 6px)) 0 2.2rem / 100% 100% no-repeat,
+    var(--surface);
+}
+.fb-head { display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.fb-block, .fb-block-flat {
+  --h: 200;
+  display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; overflow: hidden;
+  padding: 0.8rem 0.9rem 0.8rem 1rem; border-radius: 9px;
+  background: hsl(var(--h) 55% var(--course-bg-l));
+  box-shadow: inset 5px 0 0 hsl(var(--h) 75% var(--course-l));
+  color: var(--ink);
+}
+.fb-block svg, .fb-block-flat svg { color: hsl(var(--h) 75% var(--course-l)); flex: none; }
+.fb-block h3, .fb-block-flat h3 { font-size: 1rem; line-height: 1.2; font-weight: 600; }
+.fb-block p, .fb-block-flat p { font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+
+.hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.hero-copy { text-shadow: 0 0 28px var(--bg), 0 0 8px var(--bg); position: absolute; inset: auto 0 0 0; padding: 0 1.25rem 3.5rem; }
+@media (min-width: 900px) { .hero-copy { inset: 0 auto 0 0; display: flex; align-items: center; width: min(42rem, 46vw); padding: 0 0 0 max(2rem, 6vw); } }
+.hero-line { position: absolute; left: 0; right: 0; will-change: transform, opacity; }
+@media (min-width: 900px) { .hero-line { position: absolute; inset: auto; width: 100%; } }
