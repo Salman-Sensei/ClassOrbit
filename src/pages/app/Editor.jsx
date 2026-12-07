@@ -1,9 +1,10 @@
 // Draft editor: click a class, green slots show where it may go, click a green slot to move it.
 // No drag and drop. Every rule check comes from the scheduler (scheduler/editing.js), the same
 // code the generator uses, so a manual edit can never create a clash.
-// Changes are saved automatically a moment after the last edit.
+// Changes are saved automatically a moment after the last edit, and once more when you leave the page.
+// Undo / redo: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z). Esc deselects.
 
-import { AlertTriangle, CheckCircle2, Lock, LockOpen, MousePointerClick, SkipForward, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Gauge, Lock, LockOpen, MousePointerClick, Redo2, SkipForward, Undo2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/index.js'
@@ -13,12 +14,17 @@ import ViewPicker, { filterPlacements, useViewOptions } from '../../components/t
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner, useToast } from '../../components/ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import { useDraft } from '../../context/DraftContext.jsx'
-import { checkUnitAt, dayName, expandToPeriodRows, getMoveTargets, loadState, moveUnit, placeUnallocated, setLocked, shiftUnitToNextSlot } from '../../scheduler/index.js'
-import { errorMessage } from '../../lib/utils.js'
+import {
+  checkUnitAt, dayName, expandToPeriodRows, findClashes, getMoveTargets, loadState, moveUnit,
+  placeUnallocated, scoreTimetable, setLocked, shiftUnitToNextSlot,
+} from '../../scheduler/index.js'
+import { errorMessage, plural } from '../../lib/utils.js'
+
+const MAX_HISTORY = 50
 
 export default function Editor() {
   const data = useData()
-  const { draft, placements, busy, list, reloadList } = useDraft()
+  const { draft, placements, busy } = useDraft()
   if (busy && !draft) return <Spinner />
   if (!draft) {
     return (
@@ -29,25 +35,33 @@ export default function Editor() {
     )
   }
   // key = remount with fresh state whenever another version is opened
-  return <EditorBody key={draft.id} data={data} draft={draft} initial={placements} list={list} reloadList={reloadList} />
+  return <EditorBody key={draft.id} data={data} draft={draft} initial={placements} />
 }
 
-function EditorBody({ data, draft, initial, reloadList }) {
+function EditorBody({ data, draft, initial }) {
   const toast = useToast()
   const readOnly = draft.status !== 'draft'
   const options = useViewOptions()
   const [view, setView] = useState({ type: 'section', id: options.section[0]?.id ?? null })
 
-  // The scheduler state is a mutable object; `tick` tells React it changed.
-  const engine = useMemo(() => loadState(data.input, initial), [data.input, initial])
-  const [, setTick] = useState(0)
-  const bump = () => setTick((n) => n + 1)
+  // The scheduler state is a mutable object. It lives in a ref (so undo can swap it for a rebuilt one
+  // and the autosave timer always sees the newest one); `tick` tells React that something changed.
+  const engineRef = useRef(null)
+  if (engineRef.current === null) engineRef.current = loadState(data.input, initial)
+  const engine = engineRef.current
+  const [tick, setTick] = useState(0)
   const [unplaced, setUnplaced] = useState(draft.unplaced ?? [])
   const [selected, setSelected] = useState(null) // { kind: 'placed' | 'unplaced', unitId }
   const [saveState, setSaveState] = useState('saved') // saved | dirty | saving | error
   const timer = useRef(null)
+  // latest.rev counts edits, so a slow save can never mark newer edits as saved.
+  const latest = useRef({ unplaced, dirty: false, rev: 0 })
+  const history = useRef({ past: [], future: [] })
 
-  const placementsNow = engine.state.toPlacementList()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const placementsNow = useMemo(() => engineRef.current.state.toPlacementList(), [tick])
+  const clashes = useMemo(() => findClashes(placementsNow), [placementsNow])
+  const quality = useMemo(() => scoreTimetable(placementsNow), [placementsNow])
   const describe = makeDescriber(data, { sections: view.type !== 'section' })
 
   // ---- targets for the selected class
@@ -68,48 +82,112 @@ function EditorBody({ data, draft, initial, reloadList }) {
     for (const t of found) map.set(`${t.day}|${t.start}`, t)
     return map
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, readOnly, placementsNow.length, saveState, engine])
+  }, [selected, readOnly, tick, engine])
 
   const selectedUnit = selected ? engine.unitsById.get(selected.unitId) : null
   const selectedPlacement = selected?.kind === 'placed' ? placementsNow.find((p) => p.unitId === selected.unitId) : null
 
   // ---- saving
-  const save = async (nextUnplaced) => {
+  const persist = (nextUnplaced) => api.timetables.save({
+    semesterId: draft.semester_id, timetableId: draft.id,
+    rows: expandToPeriodRows(engineRef.current.state.toPlacementList()), unplaced: nextUnplaced,
+  })
+  const save = async (nextUnplaced = latest.current.unplaced) => {
+    const rev = latest.current.rev
     setSaveState('saving')
     try {
-      await api.timetables.save({ semesterId: draft.semester_id, timetableId: draft.id, rows: expandToPeriodRows(engine.state.toPlacementList()), unplaced: nextUnplaced })
-      setSaveState('saved')
+      await persist(nextUnplaced)
+      if (latest.current.rev === rev) { latest.current.dirty = false; setSaveState('saved') }
     } catch (e) { setSaveState('error'); toast.error(errorMessage(e)) }
   }
-  const touch = (nextUnplaced = unplaced) => {
-    setSaveState('dirty'); bump()
+  const touch = (nextUnplaced = latest.current.unplaced) => {
+    latest.current = { unplaced: nextUnplaced, dirty: true, rev: latest.current.rev + 1 }
+    setSaveState('dirty'); setTick((n) => n + 1)
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => save(nextUnplaced), 900)
+    timer.current = setTimeout(() => save(latest.current.unplaced), 900)
   }
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // Leaving the page with an unsaved edit: save it instead of losing it.
+  useEffect(() => () => {
+    clearTimeout(timer.current)
+    if (latest.current.dirty) persist(latest.current.unplaced).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
+  // ---- undo / redo: a snapshot is the full placement list plus the unplaced list
+  const snapshot = () => ({ placements: engineRef.current.state.toPlacementList(), unplaced: latest.current.unplaced })
+  const commit = (before) => {
+    const h = history.current
+    h.past.push(before)
+    if (h.past.length > MAX_HISTORY) h.past.shift()
+    h.future = []
+  }
+  const restore = (snap) => {
+    engineRef.current = loadState(data.input, snap.placements)
+    setUnplaced(snap.unplaced); setSelected(null); touch(snap.unplaced)
+  }
+  const undo = () => {
+    const h = history.current
+    if (readOnly || !h.past.length) return
+    h.future.push(snapshot())
+    restore(h.past.pop())
+    toast.info('Undone')
+  }
+  const redo = () => {
+    const h = history.current
+    if (readOnly || !h.future.length) return
+    h.past.push(snapshot())
+    restore(h.future.pop())
+    toast.info('Redone')
+  }
+
+  // keyboard shortcuts (the ref always points at the newest handlers)
+  const keys = useRef({})
+  keys.current = { undo, redo, clear: () => setSelected(null) }
+  useEffect(() => {
+    const onKey = (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return
+      const mod = e.ctrlKey || e.metaKey
+      const k = e.key.toLowerCase()
+      if (k === 'escape') keys.current.clear()
+      else if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); keys.current.undo() }
+      else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); keys.current.redo() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // ---- edits (each one remembers the "before" state, and only keeps it if the edit worked)
   const onCellClick = (day, start) => {
     if (!selected) return
+    const before = snapshot()
     if (selected.kind === 'placed') {
       const r = moveUnit(engine.state, selected.unitId, day, start)
       if (!r.ok) return toast.error(r.reasons[0].message)
+      commit(before)
       toast.success(`Moved to ${dayName(day)}, period ${start}`)
       setSelected(null); touch()
     } else {
       const unit = engine.unitsById.get(selected.unitId)
       const r = placeUnallocated(engine.state, unit, day, start)
       if (!r.ok) return toast.error(r.reasons[0].message)
+      commit(before)
       const rest = unplaced.filter((u) => u.unitId !== selected.unitId)
       setUnplaced(rest); setSelected(null); touch(rest)
       toast.success(`Placed on ${dayName(day)}, period ${start}`)
     }
   }
 
-  const toggleLock = () => { setLocked(engine.state, selected.unitId, !selectedPlacement.locked); touch() }
+  const toggleLock = () => {
+    const before = snapshot()
+    setLocked(engine.state, selected.unitId, !selectedPlacement.locked)
+    commit(before); touch()
+  }
 
   const shiftNext = () => {
+    const before = snapshot()
     const r = shiftUnitToNextSlot(engine.state, selected.unitId)
     if (!r.ok) return toast.error(r.reasons[0].message)
+    commit(before)
     toast.success(`Shifted to ${dayName(r.day)}, period ${r.start}`)
     setSelected(null); touch()
   }
@@ -126,11 +204,17 @@ function EditorBody({ data, draft, initial, reloadList }) {
 
   const visible = filterPlacements(placementsNow, view)
   const okCount = targets ? [...targets.values()].filter((t) => t.ok).length : 0
+  const { past, future } = history.current
 
   return (
     <>
-      <PageHeader title="Edit draft" intro="Click a class, then click a green slot. Red slots show the reason when you hover them. Lock a class to keep it in place when you generate again."
-        actions={<><DraftPicker /><SaveBadge state={saveState} onRetry={() => save()} /></>} />
+      <PageHeader title="Edit draft" intro="Click a class, then click a green slot. Red slots show the reason when you hover them. Lock a class to keep it in place when you generate again. Ctrl+Z undoes, Ctrl+Y redoes, Esc deselects."
+        actions={<>
+          <DraftPicker />
+          <Button size="sm" variant="outline" icon={Undo2} onClick={undo} disabled={readOnly || past.length === 0}>Undo</Button>
+          <Button size="sm" variant="outline" icon={Redo2} onClick={redo} disabled={readOnly || future.length === 0}>Redo</Button>
+          <SaveBadge state={saveState} onRetry={() => save()} />
+        </>} />
       {readOnly && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-line-strong bg-raised px-4 py-3 text-sm">
           <Lock size={16} /> This version is {statusBadge(draft.status)} and cannot be changed. Generate a new version to edit again.
@@ -166,6 +250,22 @@ function EditorBody({ data, draft, initial, reloadList }) {
               <p className="mt-3 text-xs text-faint">Green = allowed. Hover a red slot to see what blocks it.</p>
             </Card>
           )}
+
+          <Card className="p-4">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Gauge size={16} className="text-accent" /> Quality
+              <Badge tone={quality.score >= 80 ? 'ok' : 'warn'}>{quality.score}/100</Badge>
+            </h2>
+            <ul className="mt-3 space-y-1 text-sm text-muted">
+              <li className={clashes.length ? 'text-danger' : 'text-ok'}>{clashes.length ? `${plural(clashes.length, 'clash', 'clashes')} found` : 'No clashes (live check)'}</li>
+              <li>{plural(quality.sectionGaps, 'free period')} between classes for sections</li>
+              <li>{plural(quality.teacherGaps, 'free period')} between classes for teachers</li>
+              <li>{plural(quality.lateEnds, 'section-day')} ending in period 8 or later</li>
+              {quality.longest.length > 4 && (
+                <li>Longest teacher run: {quality.longest.length} periods in a row ({data.teacherName(quality.longest.teacherId)}, {dayName(quality.longest.day)})</li>
+              )}
+            </ul>
+          </Card>
 
           <Card className="p-4">
             <h2 className="flex items-center gap-2 font-semibold">
