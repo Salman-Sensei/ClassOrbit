@@ -16,6 +16,8 @@ import { Button } from '../components/ui.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
 import { prefersReducedMotion, useLenis } from '../hooks/useLenis.js'
+import Marquee from '../components/landing/Marquee.jsx'
+import PaperWorld from '../components/landing/PaperWorld.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 const HeroScene = lazy(() => import('../components/landing/HeroScene.jsx'))
@@ -381,7 +383,7 @@ function Steps() {
       <h2 className="reveal-head mb-10 text-4xl font-semibold">The advisor does four things</h2>
       <ol className="steps-grid grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-4" style={{ boxShadow: 'var(--shadow)' }}>
         {STEPS.map((s, i) => (
-          <li key={s.title} className="step-card group bg-surface p-7 transition-colors duration-200 hover:bg-raised/60">
+          <li key={s.title} className="step-card spotlight group bg-surface p-7 transition-colors duration-200 hover:bg-raised/60">
             <div className="flex items-center justify-between">
               <s.icon size={22} className="text-accent transition-transform duration-300 group-hover:-translate-y-0.5" />
               <span className="font-display text-xs font-semibold tracking-wider text-muted">0{i + 1}</span>
@@ -412,7 +414,7 @@ function Roles() {
         {ROLES.map((r) => (
           <div
             key={r.who}
-            className="role-card rounded-2xl border border-line bg-surface p-7 transition duration-300 hover:-translate-y-0.5 hover:border-line-strong"
+            className="role-card spotlight rounded-2xl border border-line bg-surface p-7 transition duration-300 hover:-translate-y-0.5 hover:border-line-strong"
             style={{ boxShadow: 'var(--shadow)' }}
           >
             <r.icon size={22} className="text-lagoon" />
@@ -471,6 +473,20 @@ export default function Landing() {
     const ready = document.fonts?.ready
     if (ready) ready.then(() => ScrollTrigger.refresh())
   }, [])
+    // spotlight cards: tell the card where the cursor is, the glow itself is CSS (.spotlight)
+  useEffect(() => {
+    const root = pageRef.current
+    if (!root || prefersReducedMotion()) return undefined
+    const onMove = (e) => {
+      const card = e.target.closest?.('.spotlight')
+      if (!card) return
+      const r = card.getBoundingClientRect()
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`)
+      card.style.setProperty('--my', `${e.clientY - r.top}px`)
+    }
+    root.addEventListener('pointermove', onMove, { passive: true })
+    return () => root.removeEventListener('pointermove', onMove)
+  }, [])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -479,48 +495,75 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  return (
-    <div ref={pageRef}>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
-      >
-        Skip to main content
-      </a>
 
-      <header
-        className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b px-5 py-3 transition-colors duration-200 sm:px-8 ${
-          scrolled ? 'border-line/70 bg-bg/85 backdrop-blur-md' : 'border-transparent bg-transparent'
-        }`}
-      >
-        <Link to="/" aria-label="ClassOrbit home"><Logo size={36} /></Link>
-        <nav className="ml-auto mr-4 hidden items-center gap-6 text-sm text-muted md:flex" aria-label="Sections">
-          <a href="#board" className="transition hover:text-ink">Features</a>
-          <a href="#proof" className="transition hover:text-ink">Try it</a>
-          <a href="#roles" className="transition hover:text-ink">Who sees what</a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={isDark ? 'Switch to paper theme' : 'Switch to slate theme'}
-            className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-ink"
-          >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-          <Link to={appPath}><Button variant="outline" size="sm" icon={CalendarCheck}>{appLabel}</Button></Link>
-        </div>
-      </header>
+return (
+  <div ref={pageRef}>
+    <PaperWorld />
 
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
+    >
+      Skip to main content
+    </a>
+
+    <header
+      className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b px-5 py-3 transition-colors duration-200 sm:px-8 ${
+        scrolled
+          ? 'border-line/70 bg-bg/85 backdrop-blur-md'
+          : 'border-transparent bg-transparent'
+      }`}
+    >
+      <Link to="/" aria-label="ClassOrbit home">
+        <Logo size={36} />
+      </Link>
+
+      <nav
+        className="ml-auto mr-4 hidden items-center gap-6 text-sm text-muted md:flex"
+        aria-label="Sections"
+      >
+        <a href="#board" className="transition hover:text-ink">Features</a>
+        <a href="#proof" className="transition hover:text-ink">Try it</a>
+        <a href="#roles" className="transition hover:text-ink">Who sees what</a>
+      </nav>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={isDark ? 'Switch to paper theme' : 'Switch to slate theme'}
+          className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-ink"
+        >
+          {isDark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
+        <Link to={appPath}>
+          <Button variant="outline" size="sm" icon={CalendarCheck}>
+            {appLabel}
+          </Button>
+        </Link>
+      </div>
+    </header>
+
+    <div className="relative z-10">
       <main id="main-content">
         <Hero appPath={appPath} appLabel={appLabel} />
+        <Marquee />
+
         <section id="board" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-28">
           <div className="reveal-head">
-            <h2 className="mb-3 max-w-2xl text-4xl font-semibold leading-tight">Built around how a real department week works</h2>
-            <p className="mb-10 max-w-xl text-lg text-muted">Every block below is a rule the generator follows. Placed on a timetable, because that is where they matter.</p>
+            <h2 className="mb-3 max-w-2xl text-4xl font-semibold leading-tight">
+              Built around how a real department week works
+            </h2>
+
+            <p className="mb-10 max-w-xl text-lg text-muted">
+              Every block below is a rule the generator follows. Placed on a timetable, because that is where they matter.
+            </p>
           </div>
+
           <FeatureBoard />
         </section>
+
         <Proof appPath={appPath} />
         <Steps />
         <Roles />
@@ -528,10 +571,16 @@ export default function Landing() {
 
       <footer className="border-t border-line px-5 py-10 text-sm text-muted">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <p><b className="text-ink">ClassOrbit</b> · BSE, Bahria University Karachi</p>
-          <Link to={appPath} className="inline-flex items-center gap-1 text-ink hover:text-accent-text">{appLabel} <ArrowRight size={14} /></Link>
+          <p>
+            <b className="text-ink">ClassOrbit</b> · BSE, Bahria University Karachi
+          </p>
+
+          <Link to={appPath} className="inline-flex items-center gap-1 text-ink hover:text-accent-text">
+            {appLabel} <ArrowRight size={14} />
+          </Link>
         </div>
       </footer>
     </div>
-  )
+  </div>
+)
 }

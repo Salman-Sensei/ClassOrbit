@@ -1,5 +1,5 @@
 // Small UI kit. Everything is plain React + Tailwind classes, icons from lucide-react.
-import { AlertTriangle, CheckCircle2, Info, Loader2, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, Info, Loader2, Lock, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/utils.js'
 
@@ -111,6 +111,51 @@ export function Field({ label, hint, error, children }) {
   )
 }
 export const Input = (props) => <input {...props} className={cn(inputClass, props.className)} />
+
+/** Input with a small icon on the left. The icon lights up in the accent colour while the field has focus. */
+export function IconInput({ icon: Icon, className, ...props }) {
+  return (
+    <div className="relative">
+      <input {...props} className={cn(inputClass, 'peer pl-9', className)} />
+      <Icon size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint transition-colors peer-focus:text-accent-text" />
+    </div>
+  )
+}
+
+/** Password field: lock icon, show / hide eye button, and a Caps Lock warning. */
+export function PasswordInput({ className, onKeyUp, onBlur, ...props }) {
+  const [show, setShow] = useState(false)
+  const [caps, setCaps] = useState(false)
+  return (
+    <div>
+      <div className="relative">
+        <input
+          {...props}
+          type={show ? 'text' : 'password'}
+          onKeyUp={(e) => { setCaps(e.getModifierState?.('CapsLock') ?? false); onKeyUp?.(e) }}
+          onBlur={(e) => { setCaps(false); onBlur?.(e) }}
+          className={cn(inputClass, 'peer pl-9 pr-11', className)}
+        />
+        <Lock size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint transition-colors peer-focus:text-accent-text" />
+        <button
+          type="button"
+          onClick={() => setShow((v) => !v)}
+          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-pressed={show}
+          className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted transition hover:bg-panel hover:text-ink"
+        >
+          {show ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+      </div>
+      {caps && (
+        <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-accent-text">
+          <AlertTriangle size={13} aria-hidden="true" /> Caps Lock is on
+        </p>
+      )}
+    </div>
+  )
+}
+
 export const Select = ({ children, ...props }) => <select {...props} className={cn(inputClass, 'pr-8', props.className)}>{children}</select>
 export const Textarea = (props) => <textarea {...props} className={cn(inputClass, 'h-auto min-h-24 py-2', props.className)} />
 

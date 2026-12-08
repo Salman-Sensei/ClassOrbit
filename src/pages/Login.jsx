@@ -1,10 +1,10 @@
 import { gsap } from 'gsap'
-import { ArrowLeft, ArrowRight, CalendarDays, GraduationCap, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, GraduationCap, Mail, Moon, ShieldCheck, Sun, User } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { isDemo } from '../api/index.js'
 import Logo from '../components/Logo.jsx'
-import { Button, Field, Input, useToast } from '../components/ui.jsx'
+import { Button, Field, IconInput, PasswordInput, useToast } from '../components/ui.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
 import { prefersReducedMotion } from '../hooks/useLenis.js'
@@ -35,6 +35,31 @@ function useIsDesktop() {
   return desktop
 }
 
+/** 0 = too short, 1 to 4 = weak to strong. Only a guide: the real rule is the 6 character minimum. */
+function passwordScore(pw) {
+  if (pw.length < 6) return 0
+  let n = 1
+  if (pw.length >= 10) n++
+  if (/[a-z]/i.test(pw) && /\d/.test(pw)) n++
+  if ((/[a-z]/.test(pw) && /[A-Z]/.test(pw)) || /[^A-Za-z0-9]/.test(pw)) n++
+  return n
+}
+
+function PasswordMeter({ value }) {
+  if (!value) return null
+  const n = passwordScore(value)
+  const label = ['Too short', 'Weak', 'Okay', 'Good', 'Strong'][n]
+  const color = ['bg-danger', 'bg-danger', 'bg-accent', 'bg-ok', 'bg-ok'][n]
+  return (
+    <div className="mt-2" aria-live="polite">
+      <div className="flex gap-1" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i < Math.max(n, 1) ? color : 'bg-line'}`} />)}
+      </div>
+      <p className="mt-1 text-xs text-muted">{label}</p>
+    </div>
+  )
+}
+
 function SignInForm({ f, set, busy, onSubmit, onSwitch, showSwitch }) {
   return (
     <div className="mx-auto w-full max-w-sm">
@@ -46,10 +71,10 @@ function SignInForm({ f, set, busy, onSubmit, onSwitch, showSwitch }) {
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <Field label="Email">
-          {(id) => <Input id={id} type="email" required autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} />}
+          {(id) => <IconInput id={id} icon={Mail} type="email" required autoComplete="email" placeholder="name@bahria.edu.pk" value={f.email} onChange={(e) => set('email', e.target.value)} />}
         </Field>
         <Field label="Password">
-          {(id) => <Input id={id} type="password" required minLength={6} autoComplete="current-password" value={f.password} onChange={(e) => set('password', e.target.value)} />}
+          {(id) => <PasswordInput id={id} required minLength={6} autoComplete="current-password" placeholder="Your password" value={f.password} onChange={(e) => set('password', e.target.value)} />}
         </Field>
         <Button type="submit" className="mt-2 w-full" loading={busy}>Sign in</Button>
       </form>
@@ -77,13 +102,18 @@ function SignUpForm({ f, set, busy, onSubmit, onSwitch, showSwitch }) {
 
       <form onSubmit={onSubmit} className="mt-6 space-y-3.5">
         <Field label="Full name">
-          {(id) => <Input id={id} required autoComplete="name" value={f.name} onChange={(e) => set('name', e.target.value)} />}
+          {(id) => <IconInput id={id} icon={User} required autoComplete="name" placeholder="Your full name" value={f.name} onChange={(e) => set('name', e.target.value)} />}
         </Field>
         <Field label="Email">
-          {(id) => <Input id={id} type="email" required autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} />}
+          {(id) => <IconInput id={id} icon={Mail} type="email" required autoComplete="email" placeholder="name@bahria.edu.pk" value={f.email} onChange={(e) => set('email', e.target.value)} />}
         </Field>
         <Field label="Password" hint="At least 6 characters.">
-          {(id) => <Input id={id} type="password" required minLength={6} autoComplete="new-password" value={f.password} onChange={(e) => set('password', e.target.value)} />}
+          {(id) => (
+            <>
+              <PasswordInput id={id} required minLength={6} autoComplete="new-password" placeholder="Create a password" value={f.password} onChange={(e) => set('password', e.target.value)} />
+              <PasswordMeter value={f.password} />
+            </>
+          )}
         </Field>
         <Button type="submit" className="mt-2 w-full" loading={busy}>Create account</Button>
       </form>
