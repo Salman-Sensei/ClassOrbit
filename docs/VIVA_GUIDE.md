@@ -35,13 +35,13 @@ timetable for the real department data in about 0.1 seconds.
 ## SQL / backend code to know
 - `save_timetable(...)`: saves a whole timetable in one transaction (all or nothing).
 - `publish_timetable(id)`: checks every offering has all its periods, archives the old version, notifies affected users.
+- `unpublish_timetable(id)`: coordinator only; a published version goes back to a draft, users stop seeing it and are notified.
 - `save_offering(...)`, `set_active_semester(...)`: also atomic.
 - RLS policies (`..._rls.sql`): coordinator can do everything; faculty see published entries of their teacher; students see their section.
 - No custom server: the browser talks to Supabase directly; `src/api/supabaseApi.js` is the only file that does.
 
-## Why a demo backend?
-`src/api/demoApi.js` has the same interface as `supabaseApi.js` and imitates the database rules, so the app runs without internet
-for the presentation. `src/api/index.js` picks one at start-up.
+## What if the Supabase keys are missing?
+`src/main.jsx` checks the two keys first. Without them it loads `SetupRequired.jsx` (a short how-to) and never starts the app, so there is one backend only.
 
 ## Likely questions
 - *Why not drag and drop?* Click-to-move shows valid slots and the reason for invalid ones, and works on touch screens.

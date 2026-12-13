@@ -6,11 +6,11 @@
 // What was copied from the PDF: courses, teachers, which sections take what,
 // weekly periods and how they are split into blocks, lab rooms, combined classes
 // and elective groups.
-// What was NOT in the PDF (so these are editable demo values): room capacities,
+// What was NOT in the PDF (so these are editable estimates): room capacities,
 // section strength, teacher availability.
 // The days and periods in the PDF are NOT copied: the generator makes its own timetable.
 //
-// This file is the single source of truth. The demo mode loads it directly and
+// This file is the single source of truth. The seed SQL is generated from it and
 // `npm run seed:sql` turns it into supabase/seed.sql.
 // =====================================================================
 
@@ -135,7 +135,6 @@ const level7 = (sec, o) => [
   theory(sec, 'Engineering Management', [o.em], [1, 1, 1]),
   theory(sec, 'Information Security', [o.infosec], [1, 1, 1]),
   lab(sec, 'Numerical Analysis Lab', o.naLab),
-  lab(sec, 'FYP', [], null),
   theory(sec, 'Project I', [], [2]),
 ]
 

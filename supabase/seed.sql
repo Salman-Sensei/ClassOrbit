@@ -4,7 +4,7 @@
 --
 -- Real: courses, teachers, sections, rooms, who teaches what, lab rooms, combined classes,
 --       elective groups (transcribed from the department's aSc timetables).
--- Demo values (not in the PDF): room capacities and section strength (35).
+-- Estimated values (not in the PDF): room capacities and section strength (35).
 -- =====================================================================
 
 insert into public.levels (id, name)
@@ -29,20 +29,20 @@ insert into public.semesters (name, kind, year, is_active) values
 on conflict (name) do nothing;
 
 insert into public.rooms (name, kind, capacity, note) values
-  ('E-201', 'classroom', 45, 'demo capacity'),
-  ('E-202', 'classroom', 45, 'demo capacity'),
-  ('E-203', 'classroom', 45, 'demo capacity'),
-  ('E-204', 'classroom', 45, 'demo capacity'),
-  ('E-207', 'classroom', 45, 'demo capacity'),
-  ('E-208', 'classroom', 45, 'demo capacity'),
-  ('E-209', 'classroom', 45, 'demo capacity'),
-  ('E-210', 'classroom', 45, 'demo capacity'),
-  ('E-222', 'classroom', 45, 'demo capacity'),
-  ('Software Application Lab', 'lab', 50, 'demo capacity'),
-  ('Software Design Lab', 'lab', 50, 'demo capacity'),
-  ('Web & Multimedia Lab', 'lab', 50, 'demo capacity'),
-  ('DLD Lab', 'lab', 50, 'demo capacity'),
-  ('Applied Physics Lab', 'lab', 50, 'demo capacity')
+  ('E-201', 'classroom', 45, 'estimated capacity'),
+  ('E-202', 'classroom', 45, 'estimated capacity'),
+  ('E-203', 'classroom', 45, 'estimated capacity'),
+  ('E-204', 'classroom', 45, 'estimated capacity'),
+  ('E-207', 'classroom', 45, 'estimated capacity'),
+  ('E-208', 'classroom', 45, 'estimated capacity'),
+  ('E-209', 'classroom', 45, 'estimated capacity'),
+  ('E-210', 'classroom', 45, 'estimated capacity'),
+  ('E-222', 'classroom', 45, 'estimated capacity'),
+  ('Software Application Lab', 'lab', 50, 'estimated capacity'),
+  ('Software Design Lab', 'lab', 50, 'estimated capacity'),
+  ('Web & Multimedia Lab', 'lab', 50, 'estimated capacity'),
+  ('DLD Lab', 'lab', 50, 'estimated capacity'),
+  ('Applied Physics Lab', 'lab', 50, 'estimated capacity')
 on conflict (name) do nothing;
 
 insert into public.sections (level_id, name, strength)
@@ -146,7 +146,6 @@ insert into public.courses (title, kind) values
   ('Engineering Management', 'theory'),
   ('Information Security', 'theory'),
   ('Numerical Analysis Lab', 'lab'),
-  ('FYP', 'lab'),
   ('Project I', 'theory'),
   ('DevOps', 'theory'),
   ('Quantum C', 'theory'),
@@ -190,7 +189,7 @@ begin
   select v_off, t.id from public.teachers t where t.name = any (p_teachers);
 end $$;
 
--- Fall 2026: 111 offerings
+-- Fall 2026: 108 offerings
 
 select pg_temp._seed_offering('Fall 2026', 'Pakistan Studies', 'theory', '{"1A"}', '{"Sir Mushtaq Ahmed"}', '{2}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Functional English', 'theory', '{"1A"}', '{"Ms Sadaf Shahid"}', '{1,1,1}', null, null, null, null);
@@ -282,14 +281,12 @@ select pg_temp._seed_offering('Fall 2026', 'Software Project Management', 'theor
 select pg_temp._seed_offering('Fall 2026', 'Engineering Management', 'theory', '{"7A"}', '{"Engr Ammara Naz"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Information Security', 'theory', '{"7A"}', '{"Engr Laila Nadeem"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Numerical Analysis Lab', 'lab', '{"7A"}', '{"Engr Hashim","Engr Adnan ur Rehman"}', '{3}', null, null, null, null);
-select pg_temp._seed_offering('Fall 2026', 'FYP', 'lab', '{"7A"}', '{}', '{3}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Project I', 'theory', '{"7A"}', '{}', '{2}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Numerical Analysis', 'theory', '{"7B"}', '{"Engr Adnan ur Rehman"}', '{2}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Software Project Management', 'theory', '{"7B"}', '{"Engr Majid Kaleem"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Engineering Management', 'theory', '{"7B"}', '{"Engr Aamir Khan"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Information Security', 'theory', '{"7B"}', '{"Dr Mahawish"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Numerical Analysis Lab', 'lab', '{"7B"}', '{"Engr Fizza","Engr Adnan ur Rehman"}', '{3}', null, null, null, null);
-select pg_temp._seed_offering('Fall 2026', 'FYP', 'lab', '{"7B"}', '{}', '{3}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Project I', 'theory', '{"7B"}', '{}', '{2}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'DevOps', 'theory', '{"7B"}', '{"Engr Muhammad Faisal"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Numerical Analysis', 'theory', '{"7C"}', '{"Engr Adnan ur Rehman"}', '{2}', null, null, null, null);
@@ -297,7 +294,6 @@ select pg_temp._seed_offering('Fall 2026', 'Software Project Management', 'theor
 select pg_temp._seed_offering('Fall 2026', 'Engineering Management', 'theory', '{"7C"}', '{"Engr Aamir Khan"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Information Security', 'theory', '{"7C"}', '{"Engr Laila Nadeem"}', '{1,1,1}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Numerical Analysis Lab', 'lab', '{"7C"}', '{"Ms Ani Haider"}', '{3}', null, null, null, null);
-select pg_temp._seed_offering('Fall 2026', 'FYP', 'lab', '{"7C"}', '{}', '{3}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'Project I', 'theory', '{"7C"}', '{}', '{2}', null, null, null, null);
 select pg_temp._seed_offering('Fall 2026', 'DevOps', 'theory', '{"7A","7C"}', '{}', '{2,1}', null, 'Level 7 electives', 'Group 1', 40);
 select pg_temp._seed_offering('Fall 2026', 'Quantum C', 'theory', '{"7A","7B","7C"}', '{}', '{2,1}', null, 'Level 7 electives', 'Group 2', 40);

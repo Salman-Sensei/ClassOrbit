@@ -168,26 +168,22 @@ function Hero({ appPath, appLabel }) {
           <div className="hero-stages">
             <div ref={(el) => (lines.current[0] = el)} className="hero-line">
               <h1 className="text-[clamp(2.3rem,5vw,4.2rem)] font-semibold leading-[0.98]">Hundreds of classes. Five days. Nine periods.</h1>
-              <p className="mt-4 max-w-md text-lg text-muted">
-                The BSE department builds this puzzle twice a year, by hand. {reduced ? 'See how ClassOrbit solves it.' : 'Scroll and watch it solve.'}
-              </p>
               {reduced && (
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link to={appPath}><Button icon={Play}>{appLabel === 'Open workspace' ? appLabel : 'Try the demo'}</Button></Link>
+                  <Link to={appPath}><Button icon={Play}>{appLabel}</Button></Link>
                   <a href="#board"><Button variant="outline">See what it does</Button></a>
                 </div>
               )}
             </div>
 
             <div ref={(el) => (lines.current[1] = el)} className="hero-line">
-              <h2 className="text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">No teacher, room or section is ever in two places at once.</h2>
-              <p className="mt-4 max-w-md text-lg text-muted">Labs stay in three-period blocks. Combined classes and parallel electives share their slots.</p>
+              <h2 className="text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">No teacher, room or section in two places at once.</h2>
             </div>
 
             <div ref={(el) => (lines.current[2] = el)} className="hero-line">
-              <h2 className="text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">The advisor reviews it, moves a class with a click, and publishes.</h2>
+              <h2 className="text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">Review it, adjust with a click, publish.</h2>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link to={appPath}><Button icon={Play}>{appLabel === 'Open workspace' ? appLabel : 'Try the demo'}</Button></Link>
+                <Link to={appPath}><Button icon={Play}>{appLabel}</Button></Link>
                 <a href="#board"><Button variant="outline">See what it does</Button></a>
               </div>
             </div>
@@ -291,10 +287,7 @@ function Proof({ appPath }) {
     <section id="proof" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-28">
       <div className="grid items-start gap-12 lg:grid-cols-[1fr_1.1fr]">
         <div className="reveal-head">
-          <h2 className="text-4xl font-semibold leading-tight">Do not take our word for it. Run it.</h2>
-          <p className="mt-4 max-w-md text-lg text-muted">
-            This button loads the real BSE Fall 2026 offerings from the department PDF and runs the same scheduler the app uses, here in your browser, with a separate clash check afterwards.
-          </p>
+          <h2 className="text-4xl font-semibold leading-tight">Run it on the real Fall 2026 data.</h2>
 
           <div className="mt-6">
             <Button
@@ -326,7 +319,7 @@ function Proof({ appPath }) {
             ))
           ) : (
             <div className="col-span-full grid place-items-center rounded-2xl border border-dashed border-line-strong/80 p-8 text-muted">
-              The numbers appear here.
+              Results appear here.
             </div>
           )}
         </div>
@@ -337,7 +330,7 @@ function Proof({ appPath }) {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <h3 className="text-lg font-semibold">{activeSection ? activeSection.name : 'Section preview'}</h3>
-              <Link to={appPath} className="inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:underline">
+              <Link to={appPath} className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:underline">
                 Open editor <ArrowRight size={12} />
               </Link>
             </div>
@@ -371,21 +364,21 @@ function Proof({ appPath }) {
 }
 
 const STEPS = [
-  { icon: Table2, title: 'Set up the term', text: 'Offerings, teachers, rooms, sections and blocked periods. The Fall 2026 data is already loaded.' },
-  { icon: Cog, title: 'Generate', text: 'One click makes a complete draft and lists anything it could not place, with the reason.' },
-  { icon: MousePointerClick, title: 'Adjust', text: 'Click a class, click a green slot. Lock the ones you like before generating again.' },
-  { icon: Send, title: 'Publish', text: 'Faculty and students see their own timetable and get a notification.' },
+  { icon: Table2, title: 'Set up the term', text: 'Offerings, teachers, rooms.' },
+  { icon: Cog, title: 'Generate', text: 'One click. Anything unplaced comes with a reason.' },
+  { icon: MousePointerClick, title: 'Adjust', text: 'Click a class, then a green slot.' },
+  { icon: Send, title: 'Publish', text: 'Faculty and students are notified.' },
 ]
 
 function Steps() {
   return (
     <section className="mx-auto max-w-6xl px-5 pb-28">
-      <h2 className="reveal-head mb-10 text-4xl font-semibold">The advisor does four things</h2>
+      <h2 className="reveal-head mb-10 text-4xl font-semibold">Four steps</h2>
       <ol className="steps-grid grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-4" style={{ boxShadow: 'var(--shadow)' }}>
         {STEPS.map((s, i) => (
           <li key={s.title} className="step-card spotlight group bg-surface p-7 transition-colors duration-200 hover:bg-raised/60">
             <div className="flex items-center justify-between">
-              <s.icon size={22} className="text-accent transition-transform duration-300 group-hover:-translate-y-0.5" />
+              <s.icon size={22} className="text-muted transition-transform duration-300 group-hover:-translate-y-0.5" />
               <span className="font-display text-xs font-semibold tracking-wider text-muted">0{i + 1}</span>
             </div>
             <h3 className="mt-5 text-xl font-semibold">{s.title}</h3>
@@ -398,17 +391,16 @@ function Steps() {
 }
 
 const ROLES = [
-  { icon: ShieldCheck, who: 'Student advisor', points: ['Sets up offerings, teachers, rooms and blocked periods', 'Generates, edits with clicks, checks clashes', 'Publishes a version and can go back to older ones'] },
-  { icon: GraduationCap, who: 'Faculty', points: ['Sees only their own classes, with sections and rooms', 'Gets a notification when a new version is published', 'Writes to the advisor from inside the app'] },
-  { icon: CalendarCheck, who: 'Students', points: ['See only their own section, with teachers and rooms', 'Download the week as a PDF or print it', 'Cannot see drafts. The database enforces this'] },
+  { icon: ShieldCheck, who: 'Student advisor', points: ['Sets up the term and generates', 'Edits, checks clashes, publishes'] },
+  { icon: GraduationCap, who: 'Faculty', points: ['Sees only their own classes', 'Is notified on every publish'] },
+  { icon: CalendarCheck, who: 'Students', points: ['See only their own section', 'Download the week as a PDF'] },
 ]
 
 function Roles() {
   return (
     <section id="roles" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-28">
       <div className="reveal-head">
-        <h2 className="mb-3 text-4xl font-semibold">One timetable, three views</h2>
-        <p className="mb-10 max-w-xl text-lg text-muted">Access is decided by the database, not by hiding buttons.</p>
+        <h2 className="mb-10 text-4xl font-semibold">Three roles, one timetable</h2>
       </div>
       <div className="roles-grid grid gap-5 md:grid-cols-3">
         {ROLES.map((r) => (
@@ -417,12 +409,12 @@ function Roles() {
             className="role-card spotlight rounded-2xl border border-line bg-surface p-7 transition duration-300 hover:-translate-y-0.5 hover:border-line-strong"
             style={{ boxShadow: 'var(--shadow)' }}
           >
-            <r.icon size={22} className="text-lagoon" />
+            <r.icon size={22} className="text-muted" />
             <h3 className="mt-5 text-xl font-semibold">{r.who}</h3>
             <ul className="mt-3 space-y-2.5 text-sm text-muted">
               {r.points.map((t) => (
                 <li key={t} className="flex items-start gap-2">
-                  <Check size={15} className="mt-0.5 shrink-0 text-lagoon" aria-hidden="true" />
+                  <Check size={15} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
                   <span>{t}</span>
                 </li>
               ))}
@@ -524,7 +516,7 @@ return (
       >
         <a href="#board" className="transition hover:text-ink">Features</a>
         <a href="#proof" className="transition hover:text-ink">Try it</a>
-        <a href="#roles" className="transition hover:text-ink">Who sees what</a>
+        <a href="#roles" className="transition hover:text-ink">Roles</a>
       </nav>
 
       <div className="flex items-center gap-2">
@@ -553,12 +545,9 @@ return (
         <section id="board" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-28">
           <div className="reveal-head">
             <h2 className="mb-3 max-w-2xl text-4xl font-semibold leading-tight">
-              Built around how a real department week works
+              Built around a real department week
             </h2>
 
-            <p className="mb-10 max-w-xl text-lg text-muted">
-              Every block below is a rule the generator follows. Placed on a timetable, because that is where they matter.
-            </p>
           </div>
 
           <FeatureBoard />
@@ -575,7 +564,7 @@ return (
             <b className="text-ink">ClassOrbit</b> · BSE, Bahria University Karachi
           </p>
 
-          <Link to={appPath} className="inline-flex items-center gap-1 text-ink hover:text-accent-text">
+          <Link to={appPath} className="inline-flex items-center gap-1 text-ink hover:text-muted">
             {appLabel} <ArrowRight size={14} />
           </Link>
         </div>

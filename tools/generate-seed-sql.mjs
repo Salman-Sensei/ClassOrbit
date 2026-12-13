@@ -23,7 +23,7 @@ out.push(`-- ===================================================================
 --
 -- Real: courses, teachers, sections, rooms, who teaches what, lab rooms, combined classes,
 --       elective groups (transcribed from the department's aSc timetables).
--- Demo values (not in the PDF): room capacities and section strength (${SECTION_STRENGTH}).
+-- Estimated values (not in the PDF): room capacities and section strength (${SECTION_STRENGTH}).
 -- =====================================================================
 `)
 
@@ -50,7 +50,7 @@ on conflict (name) do nothing;
 `)
 
 out.push(`insert into public.rooms (name, kind, capacity, note) values
-${ROOMS.map(([n, k, c]) => `  (${q(n)}, ${q(k)}, ${c}, 'demo capacity')`).join(',\n')}
+${ROOMS.map(([n, k, c]) => `  (${q(n)}, ${q(k)}, ${c}, 'estimated capacity')`).join(',\n')}
 on conflict (name) do nothing;
 
 insert into public.sections (level_id, name, strength)

@@ -15,7 +15,7 @@ function hslToHex(h, s, l) {
 }
 
 /** Build one A4 landscape timetable page definition for pdfmake. */
-function buildSheetContent({ title, subtitle, placements, describe }) {
+function buildSheetContent({ title, subtitle, placements, describe, note }) {
   // Index placements by "day|period" -> list of blocks starting at that period, plus covered slots for rowSpan
   const startsAt = new Map()
   const covered = new Set()
@@ -108,6 +108,7 @@ function buildSheetContent({ title, subtitle, placements, describe }) {
         paddingBottom: () => 2,
       },
     },
+    ...(note ? [{ text: note, fontSize: 9, color: '#53665f', margin: [0, 8, 0, 0] }] : []),
   ]
 }
 

@@ -1,13 +1,12 @@
 // Reads the Vite environment variables once.
-// No Supabase keys in .env  ->  the app runs in DEMO MODE: the real BSE data lives in the browser
-// and nothing is sent anywhere. Add the keys and it switches to the real Supabase backend.
+// ClassOrbit needs Supabase. Without the two keys the app shows a setup screen (see SetupRequired.jsx).
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const SUPABASE_URL = url
 export const SUPABASE_KEY = key
-export const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true' || !url || !key
+export const IS_CONFIGURED = Boolean(url && key)
 
 export const EMAILJS = {
   serviceId: import.meta.env.VITE_EMAILJS_SERVICE_ID,

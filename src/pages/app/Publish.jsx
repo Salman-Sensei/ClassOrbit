@@ -1,7 +1,7 @@
 // Publish: one click makes a draft visible to faculty and students. The database function
 // publish_timetable() checks completeness, archives the old version and notifies affected users.
 
-import { Send, Trash2 } from 'lucide-react'
+import { Send, Trash2, Undo2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/index.js'
@@ -33,6 +33,10 @@ export default function Publish() {
     if (!(await confirm({ title: `Publish version ${draft.version}?`, message: 'Faculty and students will see this timetable and be notified. The previously published version is archived.', confirmLabel: 'Publish' }))) return
     try { await api.timetables.publish(draft.id); await reloadList(draft.id); await reloadLoaded(); toast.success(`Version ${draft.version} is published`) } catch (e) { toast.error(errorMessage(e)) }
   }
+  const unpublish = async () => {
+    if (!(await confirm({ title: `Unpublish version ${draft.version}?`, message: 'Faculty and students stop seeing it and are notified. The version goes back to a draft you can edit or delete.', danger: true, confirmLabel: 'Unpublish' }))) return
+    try { await api.timetables.unpublish(draft.id); await reloadList(draft.id); await reloadLoaded(); toast.success(`Version ${draft.version} is a draft again`) } catch (e) { toast.error(errorMessage(e)) }
+  }
   const remove = async (t) => {
     if (!(await confirm({ title: `Delete version ${t.version}?`, message: 'The draft and its classes are removed.', danger: true, confirmLabel: 'Delete' }))) return
     try { await api.timetables.remove(t.id); await reloadList(); toast.success('Deleted') } catch (e) { toast.error(errorMessage(e)) }
@@ -40,11 +44,13 @@ export default function Publish() {
 
   return (
     <>
-      <PageHeader title="Publish" intro="Publishing shows the timetable to faculty and students. Only a clean draft can be published." actions={<DraftPicker />} />
+      <PageHeader title="Publish" intro="Only a clean draft can be published. A published version can be unpublished." actions={<DraftPicker />} />
       <Card className="mb-8 p-5">
         <h2 className="mb-3 text-lg font-semibold">Version {draft.version} {statusBadge(draft.status)}</h2>
-        {draft.status !== 'draft' ? <p className="text-sm text-muted">This version is {draft.status}. Only a draft can be published; generate a new version to change the timetable.</p> : <ul className="space-y-1.5 text-sm">{checks.map((c) => <li key={c.text} className={c.ok ? 'text-ok' : 'text-danger'}>{c.ok ? 'Passed' : 'Failed'}: <span className="text-ink">{c.text}</span></li>)}</ul>}
-        <Button className="mt-4" icon={Send} disabled={!ready} onClick={publish}>Publish version {draft.version}</Button>
+        {draft.status !== 'draft' ? <p className="text-sm text-muted">This version is {draft.status}. {draft.status === 'published' ? 'Unpublish it to edit or delete it.' : 'Only a draft can be published; generate a new version to change the timetable.'}</p> : <ul className="space-y-1.5 text-sm">{checks.map((c) => <li key={c.text} className={c.ok ? 'text-ok' : 'text-danger'}>{c.ok ? 'Passed' : 'Failed'}: <span className="text-ink">{c.text}</span></li>)}</ul>}
+        {draft.status === 'published'
+          ? <Button className="mt-4" variant="outline" icon={Undo2} onClick={unpublish}>Unpublish version {draft.version}</Button>
+          : <Button className="mt-4" icon={Send} disabled={!ready || draft.status !== 'draft'} onClick={publish}>Publish version {draft.version}</Button>}
       </Card>
       <h2 className="mb-3 text-lg font-semibold">History</h2>
       <Card className="divide-y divide-line">

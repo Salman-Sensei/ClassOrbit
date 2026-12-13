@@ -1,8 +1,7 @@
 import { gsap } from 'gsap'
-import { ArrowLeft, ArrowRight, CalendarDays, GraduationCap, Mail, Moon, ShieldCheck, Sun, User } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Mail, Moon, Sun, User } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { isDemo } from '../api/index.js'
 import Logo from '../components/Logo.jsx'
 import { Button, Field, IconInput, PasswordInput, useToast } from '../components/ui.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -67,7 +66,6 @@ function SignInForm({ f, set, busy, onSubmit, onSwitch, showSwitch }) {
         <Logo size={36} />
       </div>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Welcome back</h1>
-      <p className="mt-1.5 text-sm text-muted">Sign in to view or manage your BSE timetable.</p>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <Field label="Email">
@@ -98,7 +96,6 @@ function SignUpForm({ f, set, busy, onSubmit, onSwitch, showSwitch }) {
         <Logo size={36} />
       </div>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.7rem]">Create account</h1>
-      <p className="mt-1.5 text-sm text-muted">Register as a student to access your published section schedule.</p>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-3.5">
         <Field label="Full name">
@@ -131,7 +128,7 @@ function SignUpForm({ f, set, busy, onSubmit, onSwitch, showSwitch }) {
 }
 
 export default function Login() {
-  const { user, signIn, signUp, demoSignIn } = useAuth()
+  const { user, signIn, signUp } = useAuth()
   const { isDark, toggle } = useTheme()
   const toast = useToast()
   const navigate = useNavigate()
@@ -176,7 +173,7 @@ export default function Login() {
 
   // Horizontal sliding transition whenever mode or layout breakpoint changes
   useLayoutEffect(() => {
-    if (user || isDemo) return undefined
+    if (user) return undefined
     const reduced = prefersReducedMotion()
     const modeChanged = prevModeRef.current !== mode
     prevModeRef.current = mode
@@ -231,7 +228,7 @@ export default function Login() {
 
   // Subtle mouse depth parallax on the sliding campus overlay
   useLayoutEffect(() => {
-    if (user || isDemo || !isDesktop || prefersReducedMotion()) return undefined
+    if (user || !isDesktop || prefersReducedMotion()) return undefined
     const overlay = overlayRef.current
     const bg = overlayBgRef.current
     if (!overlay || !bg) return undefined
@@ -294,10 +291,9 @@ export default function Login() {
       }
     } catch (err) { toast.error(errorMessage(err)) } finally { setBusy(false) }
   }
-  const demo = async (role) => { await demoSignIn(role); navigate('/app') }
 
   return (
-    <div ref={rootRef} className="relative flex min-h-screen flex-col overflow-hidden bg-[#070b12] px-4 py-6 sm:px-8 sm:py-8">
+    <div ref={rootRef} className="relative flex min-h-screen flex-col overflow-hidden bg-bg px-4 py-6 sm:px-8 sm:py-8">
       {/* Rotated Starry Night railway viaduct backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
         <img
@@ -335,37 +331,14 @@ export default function Login() {
       </header>
 
       <main className="relative z-10 mx-auto my-auto flex w-full max-w-5xl items-center justify-center py-6">
-        {isDemo ? (
-          <div className="login-reveal grid w-full overflow-hidden rounded-3xl border border-line-strong/80 bg-surface lg:grid-cols-2" style={{ boxShadow: '0 32px 80px -20px rgb(0 0 0 / 0.72)' }}>
-            <div className="flex flex-col justify-center p-7 sm:p-10">
-              <div className="mb-6"><Logo size={38} /></div>
-              <h1 className="text-2xl font-semibold">Sign in</h1>
-              <p className="mt-1.5 text-sm text-muted">Demo mode: real BSE Fall 2026 data runs inside your browser.</p>
-              <div className="mt-6 space-y-2.5">
-                <Button className="w-full" icon={ShieldCheck} onClick={() => demo('coordinator')}>Enter as the student advisor</Button>
-                <Button className="w-full" variant="outline" icon={GraduationCap} onClick={() => demo('faculty')}>Enter as faculty</Button>
-                <Button className="w-full" variant="outline" icon={CalendarDays} onClick={() => demo('student')}>Enter as a BSE 1A student</Button>
-              </div>
-            </div>
-            <div className="relative hidden min-h-[30rem] overflow-hidden bg-[#0c1312] lg:block">
-              <img src={CAMPUS_PHOTO.src} alt={CAMPUS_PHOTO.alt} className="h-full w-full object-cover object-[50%_35%]" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="absolute inset-x-7 bottom-7 text-white">
-                <span className="inline-block h-1 w-6 rounded-full bg-accent" aria-hidden="true" />
-                <p className="font-display mt-2 text-lg font-semibold">Bahria University Karachi</p>
-                <p className="text-xs text-white/75">Department of Software Engineering</p>
-              </div>
-            </div>
-          </div>
-        ) : isDesktop ? (
+        {isDesktop ? (
           /* Desktop: classic luxury horizontal sliding auth card */
           <div
             ref={cardRef}
             className="login-reveal relative grid min-h-[37.5rem] w-full grid-cols-2 overflow-hidden rounded-3xl border border-line-strong/80 bg-surface"
             style={{ boxShadow: '0 32px 80px -20px rgb(0 0 0 / 0.72)' }}
           >
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-30 h-px bg-gradient-to-r from-transparent via-accent/65 to-transparent" />
-
+            
             {/* Left Half: Sign In */}
             <div
               ref={signInPaneRef}
@@ -389,7 +362,7 @@ export default function Login() {
             {/* Horizontal Sliding Campus Overlay Panel */}
             <div
               ref={overlayRef}
-              className="absolute inset-y-0 left-0 z-20 w-1/2 overflow-hidden bg-[#0c1312] text-white"
+              className="absolute inset-y-0 left-0 z-20 w-1/2 overflow-hidden bg-[#0b0d0e] text-white"
             >
               <div
                 ref={overlayBgRef}
@@ -427,7 +400,7 @@ export default function Login() {
                   >
                     <h2 className="font-display text-3xl font-semibold leading-tight">New to ClassOrbit?</h2>
                     <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/80">
-                      Create a student account to view your section’s published weekly timetable and download clean A4 prints.
+                      Create a student account.
                     </p>
                     <button
                       type="button"
@@ -445,7 +418,7 @@ export default function Login() {
                   >
                     <h2 className="font-display text-3xl font-semibold leading-tight">Already registered?</h2>
                     <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/80">
-                      Sign in with your university email to open your published schedule or manage the term draft.
+                      Sign in with your university email.
                     </p>
                     <button
                       type="button"
@@ -466,7 +439,7 @@ export default function Login() {
             className="login-reveal relative w-full max-w-md overflow-hidden rounded-3xl border border-line-strong/80 bg-surface"
             style={{ boxShadow: '0 32px 80px -20px rgb(0 0 0 / 0.72)' }}
           >
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0c1312]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0b0d0e]">
               <img
                 src={CAMPUS_PHOTO.src}
                 alt={CAMPUS_PHOTO.alt}

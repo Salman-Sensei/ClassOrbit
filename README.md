@@ -17,7 +17,7 @@
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
 ![Tests](https://img.shields.io/badge/tests-28_passing-3fd0c9?style=flat-square)
-![Units](https://img.shields.io/badge/Fall_2026-177%2F177_units_placed-ffb627?style=flat-square)
+![Units](https://img.shields.io/badge/Fall_2026-174%2F174_units_placed-ffb627?style=flat-square)
 ![Clashes](https://img.shields.io/badge/clashes-0-2ea043?style=flat-square)
 ![JS](https://img.shields.io/badge/plain-JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black)
 
@@ -53,6 +53,10 @@ Faculty and students then see only their own timetable.
     <td width="50%"><img src="docs/screenshots/editor.png" alt="Click to move editor" /><br /><sub><b>Editor</b>: green slots are allowed, red slots explain why not</sub></td>
     <td width="50%"><img src="docs/screenshots/report.png" alt="Clash report" /><br /><sub><b>Clash report</b>: teacher load, room use, zero clashes</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/publish.png" alt="Publish and unpublish" /><br /><sub><b>Publish</b>: one click to publish, one click to unpublish</sub></td>
+    <td width="50%"><img src="docs/screenshots/views.png" alt="Teacher timetable view" /><br /><sub><b>Browse views</b>: one teacher across every section. FYP is a note, not a weekly slot</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -68,17 +72,21 @@ Faculty and students then see only their own timetable.
 - **Contact advisor.** Built-in form that sends through EmailJS.
 - **Slate and Paper themes.** Dark like a lecture hall board, or light like the printed timetable.
 
-## Quick start (demo mode, no Supabase needed)
+## Quick start
+
+ClassOrbit runs on Supabase only. There is no offline or demo mode.
+
+1. Create a Supabase project and run the files in `supabase/migrations/` in order, then `supabase/seed.sql` (real BSE Fall 2026 data: 108 offerings, 44 teachers, 14 rooms, 12 Fall sections).
+2. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Sign up in the app, then make yourself the advisor in the SQL editor:
+   `update profiles set role = 'coordinator' where email = 'you@example.com';`
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the address Vite prints, press **Open the app**, and choose a role. With no Supabase keys in `.env`
-the app runs in **demo mode**: the real BSE Fall 2026 data (111 offerings, 44 teachers, 14 rooms,
-12 active Fall sections, taken from the department PDF) lives in your browser. The demo also includes
-12 empty Spring sections. **Settings** has "Reset demo data".
+Without the two keys the app shows a "Supabase is not connected" screen instead of starting.
 
 > [!TIP]
 > PowerShell blocking `npm`? Run once: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`, or use `npm.cmd`.
@@ -86,7 +94,7 @@ the app runs in **demo mode**: the real BSE Fall 2026 data (111 offerings, 44 te
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the app locally |
-| `npm test` | Run the 28 tests |
+| `npm test` | Run the tests |
 | `npm run build` | Production build |
 | `npm run preview` | Serve the production build |
 | `npm run seed:sql` | Regenerate `supabase/seed.sql` from `src/data/fall2026.js` |
@@ -97,8 +105,7 @@ the app runs in **demo mode**: the real BSE Fall 2026 data (111 offerings, 44 te
 flowchart LR
     A[Browser: React app] -->|generates in JavaScript| S[Scheduler<br/>src/scheduler]
     A -->|reads and saves| B[(Supabase<br/>Postgres + Auth + RLS)]
-    B --> F[SQL functions<br/>save_timetable<br/>publish_timetable]
-    A -.->|no Supabase keys| D[Demo backend<br/>in the browser]
+    B --> F[SQL functions<br/>save_timetable<br/>publish_timetable<br/>unpublish_timetable]
     A -->|Contact advisor| E[EmailJS]
     V[Vercel] -->|hosts the static app| A
 ```
@@ -108,7 +115,7 @@ There is **no custom server**. The browser talks to Supabase directly. The sched
 ## Connect the real database (Supabase)
 
 1. Create a Supabase project. In **SQL Editor** run these files in this order:
-   `supabase/migrations/20261201000001_schema.sql`, `..._rls.sql`, `..._functions.sql`, then `supabase/seed.sql`.
+   `supabase/migrations/20261201000001_schema.sql`, `..._rls.sql`, `..._functions.sql`, `..._unpublish.sql`, then `supabase/seed.sql`.
 2. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
    (Project Settings, API). Restart `npm run dev`.
 3. For local development only, you can turn off **Authentication, Providers, Email, Confirm email**
@@ -144,7 +151,7 @@ There is **no custom server**. The browser talks to Supabase directly. The sched
 | `src/pages/` | Landing, login, and the advisor, faculty and student pages |
 | `src/components/` | Timetable grid, app shell, logo, landing 3D scene |
 | `src/scheduler/` | The brain. Plain JavaScript, no React, no Supabase. Has its own tests |
-| `src/api/` | One interface, two backends: Supabase and the in-browser demo |
+| `src/api/` | The Supabase client (the only file that talks to the database) |
 | `src/config/`, `context/`, `data/`, `hooks/`, `lib/`, `styles/` | Settings, shared state, source timetable data, helpers, global styles |
 | `supabase/` | Migrations (schema, security rules, functions) and the generated seed |
 | `tools/` | Seed SQL generator |
@@ -163,7 +170,7 @@ There is **no custom server**. The browser talks to Supabase directly. The sched
 5. If nothing fits, **backtrack** a little: move one earlier unit and retry.
 6. Still stuck: report the unit as unplaced, with the reason.
 
-It is a greedy search with bounded backtracking, not an optimal solver. On the real Fall 2026 data it places **177 of 177 units in well under a second with zero clashes**.
+It is a greedy search with bounded backtracking, not an optimal solver. On the real Fall 2026 data it places **174 of 174 units in well under a second with zero clashes**.
 
 ## Honest limits
 

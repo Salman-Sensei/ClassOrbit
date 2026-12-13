@@ -70,7 +70,7 @@ export default function Availability() {
 
   return (
     <>
-      <PageHeader title="Availability" intro="Green periods are when a teacher can teach. A teacher with every period green has no limits. Changes apply the next time you generate." />
+      <PageHeader title="Availability" intro="Green means available. Applies next time you generate." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">
           <h2 className="mb-3 text-lg font-semibold">Teacher availability</h2>

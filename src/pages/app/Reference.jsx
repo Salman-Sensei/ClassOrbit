@@ -12,7 +12,7 @@ const KIND = [{ value: 'classroom', label: 'Classroom' }, { value: 'lab', label:
 
 const CONFIG = {
   semesters: {
-    title: 'Semesters', noun: 'semester', intro: 'Fall teaches levels 1, 3, 5, 7 and Spring teaches 2, 4, 6, 8. Only one semester is active at a time; faculty and students see the active one.',
+    title: 'Semesters', noun: 'semester', intro: 'One semester is active at a time.',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Fall 2026' },
       { key: 'kind', label: 'Kind', type: 'select', options: [{ value: 'fall', label: 'Fall (levels 1, 3, 5, 7)' }, { value: 'spring', label: 'Spring (levels 2, 4, 6, 8)' }], default: 'fall' },
@@ -22,7 +22,7 @@ const CONFIG = {
     heads: ['Name', 'Kind', 'Year', ''],
   },
   teachers: {
-    title: 'Teachers', noun: 'teacher', intro: 'Everyone who teaches in the department. The email is used to match a faculty login to their timetable.',
+    title: 'Teachers', noun: 'teacher', intro: 'Faculty logins match by email.',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Engr Wajiha Arif' },
       { key: 'email', label: 'Email', type: 'text', placeholder: 'optional' },
@@ -31,7 +31,7 @@ const CONFIG = {
     heads: ['Name', 'Email', 'Teaching'],
   },
   rooms: {
-    title: 'Rooms and labs', noun: 'room', intro: 'Classrooms take lectures. Labs take lab blocks (three consecutive periods). Capacity decides which sections fit.',
+    title: 'Rooms and labs', noun: 'room', intro: 'Capacity decides which sections fit.',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'E-204' },
       { key: 'kind', label: 'Kind', type: 'select', options: KIND, default: 'classroom' },
@@ -41,7 +41,7 @@ const CONFIG = {
     heads: ['Name', 'Kind', 'Capacity'],
   },
   courses: {
-    title: 'Courses', noun: 'course', intro: 'A course is a subject. A lab is its own course (for example "Database Systems Lab") so it can have its own teacher and room.',
+    title: 'Courses', noun: 'course', intro: 'A lab is its own course.',
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'code', label: 'Code', type: 'text', placeholder: 'optional, e.g. SEN-311' },
@@ -51,7 +51,7 @@ const CONFIG = {
     heads: ['Title', 'Code', 'Kind'],
   },
   sections: {
-    title: 'Sections', noun: 'section', intro: 'Levels 1 to 8, sections A, B, C. Strength is compared with room capacity; home room is a soft preference for theory lectures.',
+    title: 'Sections', noun: 'section', intro: 'Strength and home room.',
     fields: (ctx) => [
       { key: 'level_id', label: 'Level', type: 'select', options: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: `Level ${n}` })), default: 1, number: true },
       { key: 'name', label: 'Section', type: 'select', options: ['A', 'B', 'C', 'D'].map((n) => ({ value: n, label: n })), default: 'A' },

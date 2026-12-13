@@ -53,6 +53,14 @@ function EditorBody({ data, draft, initial }) {
   const [unplaced, setUnplaced] = useState(draft.unplaced ?? [])
   const [selected, setSelected] = useState(null) // { kind: 'placed' | 'unplaced', unitId }
   const [saveState, setSaveState] = useState('saved') // saved | dirty | saving | error
+
+  // never lose work silently: the browser asks before the tab closes while a save is pending
+  useEffect(() => {
+    if (saveState !== 'dirty' && saveState !== 'saving') return undefined
+    const warn = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [saveState])
   const timer = useRef(null)
   // latest.rev counts edits, so a slow save can never mark newer edits as saved.
   const latest = useRef({ unplaced, dirty: false, rev: 0 })
@@ -208,7 +216,7 @@ function EditorBody({ data, draft, initial }) {
 
   return (
     <>
-      <PageHeader title="Edit draft" intro="Click a class, then click a green slot. Red slots show the reason when you hover them. Lock a class to keep it in place when you generate again. Ctrl+Z undoes, Ctrl+Y redoes, Esc deselects."
+      <PageHeader title="Edit draft" intro="Click a class, then a green slot. Ctrl+Z undoes, Esc deselects."
         actions={<>
           <DraftPicker />
           <Button size="sm" variant="outline" icon={Undo2} onClick={undo} disabled={readOnly || past.length === 0}>Undo</Button>
@@ -253,7 +261,7 @@ function EditorBody({ data, draft, initial }) {
 
           <Card className="p-4">
             <h2 className="flex items-center gap-2 font-semibold">
-              <Gauge size={16} className="text-accent" /> Quality
+              <Gauge size={16} className="text-muted" /> Quality
               <Badge tone={quality.score >= 80 ? 'ok' : 'warn'}>{quality.score}/100</Badge>
             </h2>
             <ul className="mt-3 space-y-1 text-sm text-muted">

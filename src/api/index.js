@@ -1,9 +1,4 @@
-// The one place that picks a backend. Pages import { api } from here and never care which one it is.
-// (Top-level await: the Supabase code, and its keys, are only loaded when they are needed.)
-import { IS_DEMO } from '../config/env.js'
+// The one place the pages get the backend from: Supabase.
+import supabaseApi from './supabaseApi.js'
 
-export const api = IS_DEMO
-  ? (await import('./demoApi.js')).default
-  : (await import('./supabaseApi.js')).default
-
-export const isDemo = IS_DEMO
+export const api = supabaseApi

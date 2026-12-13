@@ -1,5 +1,5 @@
 // Converts raw database rows into the plain objects the scheduler expects.
-// Both backends (Supabase and the in-browser demo) return the same raw rows,
+// Supabase returns raw table rows,
 // so this one file is the only place that knows both shapes.
 
 /** "1A": level number + section letter. */

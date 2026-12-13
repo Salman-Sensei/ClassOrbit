@@ -2,9 +2,9 @@
 // and the coordinator pages need the coordinator role.
 
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/AppShell.jsx'
-import { Spinner } from './components/ui.jsx'
+import { Button, Spinner } from './components/ui.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 
 const Landing = lazy(() => import('./pages/Landing.jsx'))
@@ -31,6 +31,18 @@ function Protected({ children, coordinatorOnly }) {
   if (!user) return <Navigate to="/login" replace />
   if (coordinatorOnly && !isCoordinator) return <Navigate to="/app/my" replace />
   return children
+}
+
+function NotFound() {
+  return (
+    <div className="grid min-h-screen place-items-center px-5 text-center">
+      <div>
+        <h1 className="text-4xl font-semibold">Page not found</h1>
+        <p className="mt-2 text-muted">The address does not exist.</p>
+        <Link to="/" className="mt-6 inline-block"><Button>Back to home</Button></Link>
+      </div>
+    </div>
+  )
 }
 
 function Home() {
@@ -65,7 +77,7 @@ export default function App() {
           <Route path="notifications" element={<Notifications />} />
           <Route path="settings" element={<Settings />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   )

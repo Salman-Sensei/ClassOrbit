@@ -1,9 +1,9 @@
 // Small pages: People (roles), Contact advisor (EmailJS), Notifications, Settings.
 
 import emailjs from '@emailjs/browser'
-import { Bell, CheckCheck, Mail, Moon, RotateCcw, Send, Sun } from 'lucide-react'
+import { Bell, CheckCheck, Mail, Moon, Send, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, isDemo } from '../../api/index.js'
+import { api } from '../../api/index.js'
 import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea, useConfirm, useToast } from '../../components/ui.jsx'
 import { ADVISOR_EMAIL, EMAILJS } from '../../config/env.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -26,16 +26,19 @@ function Users() {
   if (!rows) return <Spinner />
   return (
     <>
-      <PageHeader title="People" intro="New accounts start as students. Make someone faculty or link a student to a section here. A faculty member sees the classes of the teacher they are linked to." />
-      {isDemo && <p className="mb-4 rounded-lg border border-line bg-raised p-3 text-sm text-muted">Demo mode has three fixed accounts. Connect Supabase to manage real accounts.</p>}
+      <PageHeader title="People" intro="Faculty link to a teacher. Students link to a section." />
       <Card className="overflow-x-auto"><table className="w-full text-left text-sm">
         <thead className="border-b border-line text-muted"><tr>{['Name', 'Email', 'Role', 'Teacher', 'Section'].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.id} className="border-b border-line last:border-0">
             <td className="px-4 py-2">{r.full_name}</td><td className="px-4 py-2 text-muted">{r.email}</td>
-            <td className="px-4 py-2"><Select aria-label="Role" className="h-8 w-36" value={r.role} onChange={(e) => update(r, { role: e.target.value })}><option value="student">student</option><option value="faculty">faculty</option><option value="coordinator">coordinator</option></Select></td>
-            <td className="px-4 py-2"><Select aria-label="Teacher" className="h-8 w-48" value={r.teacher_id ?? ''} onChange={(e) => update(r, { teacher_id: e.target.value ? Number(e.target.value) : null })}><option value="">none</option>{data.raw.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></td>
-            <td className="px-4 py-2"><Select aria-label="Section" className="h-8 w-28" value={r.section_id ?? ''} onChange={(e) => update(r, { section_id: e.target.value ? Number(e.target.value) : null })}><option value="">none</option>{data.raw.sections.map((s) => <option key={s.id} value={s.id}>{data.sectionShort(s.id)}</option>)}</Select></td>
+            <td className="px-4 py-2"><Select aria-label="Role" className="h-8 w-36" value={r.role} onChange={(e) => {
+              const role = e.target.value
+              // a faculty account links to a teacher, a student account to a section; clear the other link
+              update(r, { role, ...(role === 'faculty' ? { section_id: null } : role === 'student' ? { teacher_id: null } : { teacher_id: null, section_id: null }) })
+            }}><option value="student">student</option><option value="faculty">faculty</option><option value="coordinator">coordinator</option></Select></td>
+            <td className="px-4 py-2"><Select aria-label="Teacher" disabled={r.role !== 'faculty'} title={r.role === 'faculty' ? '' : 'Set the role to faculty first'} className="h-8 w-48" value={r.teacher_id ?? ''} onChange={(e) => update(r, { teacher_id: e.target.value ? Number(e.target.value) : null })}><option value="">none</option>{data.raw.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></td>
+            <td className="px-4 py-2"><Select aria-label="Section" disabled={r.role !== 'student'} title={r.role === 'student' ? '' : 'Set the role to student first'} className="h-8 w-28" value={r.section_id ?? ''} onChange={(e) => update(r, { section_id: e.target.value ? Number(e.target.value) : null })}><option value="">none</option>{data.raw.sections.map((s) => <option key={s.id} value={s.id}>{data.sectionShort(s.id)}</option>)}</Select></td>
           </tr>))}</tbody>
       </table></Card>
     </>
@@ -68,7 +71,7 @@ function Contact() {
   }
   return (
     <>
-      <PageHeader title="Contact advisor" intro="Found a clash, or need a change? Write to the student advisor. They will see your name and email." />
+      <PageHeader title="Contact advisor" intro="Write to the student advisor." />
       <Card className="max-w-2xl p-5">
         <form onSubmit={submit} className="space-y-4">
           <Field label="Subject">{(id) => <Input id={id} value={form.subject} placeholder="For example: Clash on Wednesday for BSE 3B" onChange={(e) => set('subject', e.target.value)} />}</Field>
@@ -112,10 +115,6 @@ function Settings() {
     e.preventDefault()
     try { await api.profiles.updateMine({ full_name: name.trim() }); await refreshProfile(); toast.success('Saved') } catch (err) { toast.error(errorMessage(err)) }
   }
-  const reset = async () => {
-    if (!(await confirm({ title: 'Reset demo data?', message: 'All changes and timetables in this browser are removed and the original BSE Fall 2026 data comes back.', danger: true, confirmLabel: 'Reset' }))) return
-    await api.resetDemo(); await data.refresh(); toast.success('Demo data restored')
-  }
   return (
     <>
       <PageHeader title="Settings" />
@@ -126,7 +125,6 @@ function Settings() {
         </form></Card>
         <Card className="flex items-center justify-between p-5"><div><h2 className="font-semibold">Theme</h2><p className="text-sm text-muted">Slate is dark like a lecture hall board. Paper looks like the printed timetable.</p></div>
           <Button variant="outline" icon={isDark ? Sun : Moon} onClick={toggle}>{isDark ? 'Use paper' : 'Use slate'}</Button></Card>
-        {isDemo && role === 'coordinator' && <Card className="flex items-center justify-between p-5"><div><h2 className="font-semibold">Demo data</h2><p className="text-sm text-muted">Stored in this browser only.</p></div><Button variant="danger" icon={RotateCcw} onClick={reset}>Reset demo data</Button></Card>}
       </div>
       {dialog}
     </>

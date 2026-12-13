@@ -4,6 +4,7 @@ import { Download, Printer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DraftPicker from '../../components/DraftPicker.jsx'
+import FypNote, { FYP_NOTE } from '../../components/timetable/FypNote.jsx'
 import TimetableGrid, { makeDescriber } from '../../components/timetable/TimetableGrid.jsx'
 import ViewPicker, { filterPlacements, useViewOptions } from '../../components/timetable/ViewPicker.jsx'
 import { Button, EmptyState, PageHeader, useToast } from '../../components/ui.jsx'
@@ -50,6 +51,7 @@ export default function Views() {
       if (allSections) {
         sheets = options.section.map((s) => ({
           title: s.label,
+          note: s.label.startsWith('BSE 7') ? FYP_NOTE : undefined,
           subtitle,
           placements: filterPlacements(placements, { type: 'section', id: s.id }),
           describe: makeDescriber(data),
@@ -57,6 +59,7 @@ export default function Views() {
       } else if (view.type === 'level') {
         sheets = levelSections.map((s) => ({
           title: data.sectionName(s.id),
+          note: view.id === 7 ? FYP_NOTE : undefined,
           subtitle,
           placements: filterPlacements(placements, { type: 'section', id: s.id }),
           describe: makeDescriber(data),
@@ -64,6 +67,7 @@ export default function Views() {
       } else {
         sheets = [{
           title: label,
+          note: view.type === 'teacher' || label.startsWith('BSE 7') ? FYP_NOTE : undefined,
           subtitle,
           placements: filterPlacements(placements, view, data.semesterSections),
           describe,
@@ -83,7 +87,7 @@ export default function Views() {
       <div className="no-print">
         <PageHeader
           title="Browse views"
-          intro="The same timetable seen by section, teacher, room or level. Download a PDF or print directly."
+          intro="Section, teacher, room or level. Download or print."
           actions={
             <>
               <DraftPicker />
@@ -112,11 +116,13 @@ export default function Views() {
               <TimetableGrid placements={filterPlacements(placements, { type: 'section', id: s.id })} describe={makeDescriber(data)} />
             </div>
           ))}
+          {view.id === 7 && <FypNote />}
         </div>
       ) : (
         <>
           <h2 className="mb-2 hidden text-xl font-semibold print:block">{label} · {data.semester?.name} · version {draft.version}</h2>
           <TimetableGrid placements={filterPlacements(placements, view, data.semesterSections)} describe={describe} />
+          {(view.type === 'teacher' || (view.type === 'section' && label.startsWith('BSE 7'))) && <FypNote />}
         </>
       )}
     </>

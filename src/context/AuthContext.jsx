@@ -29,7 +29,6 @@ export function AuthProvider({ children }) {
       isStudent: role === 'student',
       signIn: api.auth.signIn,
       signUp: api.auth.signUp,
-      demoSignIn: api.auth.demoSignIn,
       signOut: api.auth.signOut,
       refreshProfile,
     }

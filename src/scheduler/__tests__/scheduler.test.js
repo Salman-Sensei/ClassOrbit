@@ -12,7 +12,7 @@ import {
   shiftUnitToNextSlot,
   splitIntoBlocks,
 } from '../index.js'
-import { buildDemoInput } from '../sampleData.js'
+import { buildSampleInput } from '../sampleData.js'
 
 // A tiny world for focused tests: 2 sections, 2 classrooms, 1 lab, 3 teachers.
 function tinyInput(overrides = {}) {
@@ -256,8 +256,8 @@ describe('combined classes and elective groups', () => {
 })
 
 describe('generateTimetable', () => {
-  it('produces a clash-free timetable for the demo term (12 sections)', () => {
-    const input = buildDemoInput()
+  it('produces a clash-free timetable for the sample term (12 sections)', () => {
+    const input = buildSampleInput()
     const { placements, unplaced, stats } = generateTimetable(input)
 
     expect(findClashes(placements)).toEqual([])
@@ -276,8 +276,8 @@ describe('generateTimetable', () => {
   })
 
   it('is deterministic: the same input gives the same timetable', () => {
-    const a = generateTimetable(buildDemoInput()).placements
-    const b = generateTimetable(buildDemoInput()).placements
+    const a = generateTimetable(buildSampleInput()).placements
+    const b = generateTimetable(buildSampleInput()).placements
     expect(b).toEqual(a)
   })
 

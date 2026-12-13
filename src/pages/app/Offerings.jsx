@@ -43,7 +43,7 @@ export default function Offerings() {
 
   return (
     <>
-      <PageHeader title="Offerings" intro={`What is taught in ${data.semester?.name}. The generator reads this list, so keep it exact.`}
+      <PageHeader title="Offerings" intro={`${data.semester?.name}. The generator reads this list.`}
         actions={<Button icon={Plus} onClick={() => setEditing('new')}>Add offering</Button>} />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="relative">

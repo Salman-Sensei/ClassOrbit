@@ -3,9 +3,8 @@ import {
   LayoutDashboard, LayoutGrid, LogOut, Mail, Menu, MousePointerClick, Moon, Send, Settings, ShieldCheck, Sun,
   UserCog, Users, X,
 } from 'lucide-react'
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { isDemo } from '../api/index.js'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useData } from '../context/DataContext.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
@@ -65,6 +64,12 @@ export default function AppShell() {
   const notifications = useNotifications(() => toast.info('A new timetable was published.'))
 
   const groups = NAV[role] ?? []
+  const { pathname } = useLocation()
+  // the browser tab says where you are
+  useEffect(() => {
+    const item = groups.flatMap((g) => g.items).find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)))
+    document.title = `${item ? item.label : 'Workspace'} · ClassOrbit`
+  }, [pathname, groups])
   const leave = async () => { await signOut(); navigate('/') }
 
   const sidebar = (
@@ -80,7 +85,7 @@ export default function AppShell() {
               <li key={to}>
                 <NavLink to={to} end={end} onClick={() => setOpen(false)}
                   className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition',
-                    isActive ? 'bg-accent/15 font-medium text-accent-text' : 'text-muted hover:bg-raised hover:text-ink')}>
+                    isActive ? 'bg-raised font-medium text-ink' : 'text-muted hover:bg-raised hover:text-ink')}>
                   <Icon size={17} /> {label}
                 </NavLink>
               </li>
@@ -93,6 +98,7 @@ export default function AppShell() {
 
   return (
     <div className="flex min-h-screen">
+      <a href="#app-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink">Skip to content</a>
       <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-panel lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
@@ -113,7 +119,6 @@ export default function AppShell() {
             </Select>
           )}
           {data.semester && role !== 'coordinator' && <Badge tone="lagoon">{data.semester.name}</Badge>}
-          {isDemo && <Badge tone="warn" className="hidden sm:inline-flex">Demo data in this browser</Badge>}
           <div className="ml-auto flex items-center gap-1">
             <IconButton icon={isDark ? Sun : Moon} label={isDark ? 'Switch to paper theme' : 'Switch to slate theme'} onClick={toggle} />
             <NavLink to="/app/notifications" className="relative grid size-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink" aria-label={`Notifications, ${notifications.unread} unread`}>
@@ -128,7 +133,7 @@ export default function AppShell() {
           </div>
         </header>
 
-        <main className="print-area mx-auto w-full max-w-[88rem] flex-1 px-4 py-6 sm:px-6">
+        <main id="app-main" className="print-area mx-auto w-full max-w-[88rem] flex-1 px-4 py-6 sm:px-6">
           {data.loading ? <Spinner label="Loading the department data" /> : data.error ? <p className="text-danger">Could not load data: {data.error.message}</p> : <Outlet />}
         </main>
       </div>

@@ -45,7 +45,7 @@ export default function Dashboard() {
                 <Link to={s.to} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-raised">
                   {s.done ? <CheckCircle2 size={18} className="text-ok" /> : <Circle size={18} className="text-faint" />}
                   <span className={s.done ? 'text-muted' : 'font-medium'}>{s.text}</span>
-                  {s === next && <span className="ml-auto flex items-center gap-1 text-sm text-accent-text">Next <ArrowRight size={14} /></span>}
+                  {s === next && <span className="ml-auto flex items-center gap-1 text-sm text-ink">Next <ArrowRight size={14} /></span>}
                 </Link>
               </li>
             ))}

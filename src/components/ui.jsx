@@ -76,9 +76,9 @@ export function Badge({ tone = 'neutral', children, className }) {
   const tones = {
     neutral: 'bg-raised text-muted',
     ok: 'bg-ok/15 text-ok',
-    warn: 'bg-accent/15 text-accent-text',
+    warn: 'bg-transparent text-accent-text ring-1 ring-inset ring-accent/40',
     danger: 'bg-danger/15 text-danger',
-    lagoon: 'bg-lagoon/15 text-lagoon',
+    lagoon: 'bg-raised text-ink',
   }
   return <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', tones[tone], className)}>{children}</span>
 }
@@ -170,7 +170,7 @@ export function ChipPicker({ options, value, onChange, max }) {
       {options.map((o) => (
         <button type="button" key={o.id} onClick={() => toggle(o.id)} aria-pressed={value.includes(o.id)}
           className={cn('rounded-md border px-2 py-1 text-xs transition',
-            value.includes(o.id) ? 'border-accent bg-accent/15 text-accent-text' : 'border-line text-muted hover:text-ink')}>
+            value.includes(o.id) ? 'border-ink bg-raised text-ink' : 'border-line text-muted hover:text-ink')}>
           {o.label}
         </button>
       ))}

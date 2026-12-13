@@ -22,14 +22,14 @@ const MOVE_SLOTS = [
 
 // col = day (1 to 5), row = first period, span = how many periods
 const FEATURES = [
-  { id: 'clashes', col: 1, row: 1, span: 3, hue: 176, icon: ShieldCheck, title: 'No clashes, checked twice', text: 'A teacher, a room or a section is never in two places. The generator checks it, and the database refuses a clash even if the app has a bug.' },
-  { id: 'labs', col: 2, row: 1, span: 3, hue: 38, icon: FlaskConical, title: 'Labs in three periods', text: 'Lab blocks stay together and land in lab rooms. Co-taught labs and sessions without a teacher, like FYP, are supported.' },
-  { id: 'combined', col: 3, row: 1, span: 2, hue: 286, icon: GitMerge, title: 'Combined classes', text: 'Tick several sections on one offering and they share one slot and one room that fits them all.' },
-  { id: 'electives', col: 4, row: 1, span: 2, hue: 212, icon: Layers, title: 'Parallel electives', text: 'Elective groups that students choose between run at the same time, as in the printed timetable.' },
-  { id: 'move', col: 5, row: 1, span: 2, hue: 342, icon: MousePointerClick, title: 'Click to move', text: 'Click a class and the free slots turn green. Hover a red slot to read why it is blocked.', movable: true },
-  { id: 'rooms', col: 3, row: 3, span: 2, hue: 130, icon: DoorOpen, title: 'Rooms that fit', text: 'Capacity, lab or classroom, and fixed rooms are all rules the generator follows.' },
-  { id: 'publish', col: 4, row: 3, span: 3, hue: 8, icon: BellRing, title: 'Publish and notify', text: 'One click shows the timetable to faculty and students and tells everyone it affects.' },
-  { id: 'print', col: 1, row: 4, span: 2, hue: 194, icon: Printer, title: 'Print like the PDF', text: 'Any section, teacher or room prints to a clean A4 page.' },
+  { id: 'clashes', col: 1, row: 1, span: 3, hue: 176, icon: ShieldCheck, title: 'No clashes, checked twice', text: 'Checked by the generator and again by the database.' },
+  { id: 'labs', col: 2, row: 1, span: 3, hue: 38, icon: FlaskConical, title: 'Labs in three periods', text: 'Three periods in a row, in lab rooms.' },
+  { id: 'combined', col: 3, row: 1, span: 2, hue: 286, icon: GitMerge, title: 'Combined classes', text: 'Several sections, one slot, one room.' },
+  { id: 'electives', col: 4, row: 1, span: 2, hue: 212, icon: Layers, title: 'Parallel electives', text: 'Groups run at the same time.' },
+  { id: 'move', col: 5, row: 1, span: 2, hue: 342, icon: MousePointerClick, title: 'Click to move', text: 'Green slots are free. Hover red to see why not.', movable: true },
+  { id: 'rooms', col: 3, row: 3, span: 2, hue: 130, icon: DoorOpen, title: 'Rooms that fit', text: 'Capacity and room type are respected.' },
+  { id: 'publish', col: 4, row: 3, span: 3, hue: 8, icon: BellRing, title: 'Publish and notify', text: 'Faculty and students are notified.' },
+  { id: 'print', col: 1, row: 4, span: 2, hue: 194, icon: Printer, title: 'Print like the PDF', text: 'Any view exports to PDF.' },
 ]
 
 export default function FeatureBoard() {

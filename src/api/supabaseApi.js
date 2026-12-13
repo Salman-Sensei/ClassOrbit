@@ -1,4 +1,4 @@
-// REAL backend: Supabase. Same interface as demoApi.js.
+// The backend: Supabase.
 // Rule of thumb for the whole file: plain reads and writes use supabase-js directly;
 // anything that must be all-or-nothing calls a SQL function (see supabase/migrations/..._functions.sql).
 
@@ -129,6 +129,7 @@ export default {
       }))
     },
     async publish(id) { unwrap(await supabase.rpc('publish_timetable', { p_timetable_id: id })) },
+    async unpublish(id) { unwrap(await supabase.rpc('unpublish_timetable', { p_timetable_id: id })) },
     async remove(id) { unwrap(await supabase.from('timetable_drafts').delete().eq('id', id)) },
   },
 

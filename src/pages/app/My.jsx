@@ -3,6 +3,7 @@
 
 import { CalendarX, Download, Printer } from 'lucide-react'
 import { useState } from 'react'
+import FypNote, { FYP_NOTE } from '../../components/timetable/FypNote.jsx'
 import TimetableGrid, { makeDescriber } from '../../components/timetable/TimetableGrid.jsx'
 import { Button, EmptyState, PageHeader, Spinner, useToast } from '../../components/ui.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -29,6 +30,7 @@ export default function My() {
   }
 
   const linked = isFaculty ? profile?.teacher_id : profile?.section_id
+  const showFyp = isFaculty || isCoordinator || data.sectionShort(profile?.section_id).startsWith('7')
   const describe = makeDescriber(data, { sections: isFaculty, teachers: !isFaculty })
 
   const exportPdf = async () => {
@@ -42,6 +44,7 @@ export default function My() {
       await downloadTimetablePDF(
         [{
           title,
+          note: showFyp ? FYP_NOTE : undefined,
           subtitle: `${data.semester?.name ?? ''} · Version ${draft.version} · BSE, Bahria University Karachi`,
           placements,
           describe,
@@ -73,6 +76,7 @@ export default function My() {
         </p>
       )}
       <TimetableGrid placements={placements} describe={describe} />
+      {showFyp && <FypNote />}
     </>
   )
 }

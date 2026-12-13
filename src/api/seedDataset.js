@@ -1,5 +1,5 @@
 // Builds a complete set of raw database rows from src/data/fall2026.js.
-// The demo backend starts from this, and the tests use it, so the real BSE data
+// The landing page proof section and the tests use this, so the real BSE data
 // can be exercised without a database.
 
 import { FALL_LEVELS, HOME_ROOMS, OFFERINGS, ROOMS, SECTION_STRENGTH } from '../data/fall2026.js'
@@ -15,7 +15,7 @@ export function buildRawDataset() {
     { id: 2, name: 'Spring 2027', kind: 'spring', year: 2027, is_active: false },
   ]
   const levels = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id, name: `BSE ${id}`, kind: id % 2 ? 'fall' : 'spring' }))
-  const rooms = ROOMS.map(([name, kind, capacity], i) => ({ id: i + 1, name, kind, capacity, note: 'demo capacity' }))
+  const rooms = ROOMS.map(([name, kind, capacity], i) => ({ id: i + 1, name, kind, capacity, note: 'estimated capacity' }))
   const roomId = new Map(rooms.map((r) => [r.name, r.id]))
 
   const sections = []

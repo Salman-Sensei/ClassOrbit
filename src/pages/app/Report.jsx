@@ -47,7 +47,7 @@ export default function Report() {
 
   return (
     <>
-      <PageHeader title="Clash report" intro="A second, independent check. It does not trust the generator or the editor: it walks every class and records who is in which room at which time." actions={<DraftPicker />} />
+      <PageHeader title="Clash report" intro="An independent re-check of every class." actions={<DraftPicker />} />
       <Card className={`mb-6 flex items-center gap-4 p-5 ${clean ? '' : 'border-danger/50'}`}>
         {clean ? <ShieldCheck size={32} className="text-ok" /> : <AlertTriangle size={32} className="text-danger" />}
         <div>

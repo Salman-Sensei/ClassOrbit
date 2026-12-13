@@ -51,7 +51,7 @@ export default function Generate() {
 
   return (
     <>
-      <PageHeader title="Generate" intro={`Build a new draft for ${data.semester?.name} from the offerings, rooms, availability and blocked periods. Every run makes a new version, so nothing is overwritten.`}
+      <PageHeader title="Generate" intro={`New version for ${data.semester?.name}. Nothing is overwritten.`}
         actions={<DraftPicker />} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -74,7 +74,7 @@ export default function Generate() {
 
       {result && (
         <Card className="mt-6 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold"><Sparkles size={18} className="text-accent" /> Result</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><Sparkles size={18} className="text-muted" /> Result</h2>
           <p className="mt-1 text-muted">
             Placed {result.stats.placedUnits} of {result.stats.totalUnits} units in {result.stats.ms} ms
             {result.stats.bumps > 0 && `, moving ${plural(result.stats.bumps, 'earlier class', 'earlier classes')} to make room`}.
@@ -103,7 +103,7 @@ export default function Generate() {
             <span className="font-medium">Version {t.version}</span> {statusBadge(t.status)}
             <span className="text-sm text-muted">{t.note}</span>
             {t.unplaced?.length > 0 && <span className="ml-auto text-sm text-danger">{plural(t.unplaced.length, 'session')} unplaced</span>}
-            {t.id === drafts.draftId && <span className="ml-auto text-xs text-accent-text">selected</span>}
+            {t.id === drafts.draftId && <span className="ml-auto text-xs text-ink">selected</span>}
           </button>
         ))}
       </Card>

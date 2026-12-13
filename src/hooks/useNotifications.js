@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api/index.js'
 import { useAuth } from '../context/AuthContext.jsx'
 
-/** Notifications for the signed-in user, kept live (Supabase Realtime, or the demo event bus). */
+/** Notifications for the signed-in user, kept live (Supabase Realtime). */
 export function useNotifications(onNew) {
   const { user } = useAuth()
   const [items, setItems] = useState([])

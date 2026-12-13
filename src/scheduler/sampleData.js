@@ -1,8 +1,8 @@
-// DEMO DATA ONLY. These teachers and courses are invented so the scheduler can be run and
+// TEST DATA ONLY. These teachers and courses are invented so the scheduler can be run and
 // tested without a database. They are NOT the department's real data (that comes from the
 // PDF in Phase 2). The shapes match what src/api will load from Supabase.
 //
-// buildDemoInput() creates one Fall-style term: levels 1, 3, 5, 7 with sections A, B, C
+// buildSampleInput() creates one Fall-style term: levels 1, 3, 5, 7 with sections A, B, C
 // (12 sections) and covers every special case from the real timetables:
 //   * a combined class (3 sections together)
 //   * parallel elective groups (different rooms and teachers, same periods)
@@ -22,7 +22,7 @@ export const ROOMS = [
   ),
 ]
 
-export function buildDemoInput() {
+export function buildSampleInput() {
   const levels = [1, 3, 5, 7]
   const letters = ['A', 'B', 'C']
 
@@ -40,7 +40,7 @@ export function buildDemoInput() {
   }
 
   // 14 invented teachers; shared across levels, as in real life.
-  const teachers = Array.from({ length: 14 }, (_, i) => ({ id: `T${i + 1}`, name: `Demo Teacher ${i + 1}` }))
+  const teachers = Array.from({ length: 14 }, (_, i) => ({ id: `T${i + 1}`, name: `Sample Teacher ${i + 1}` }))
   let nextTeacher = 0
   const pickTeacher = () => teachers[nextTeacher++ % teachers.length].id
 
