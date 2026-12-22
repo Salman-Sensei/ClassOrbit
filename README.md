@@ -181,7 +181,7 @@ It is a greedy search with bounded backtracking, not an optimal solver. On the r
 
 ## Team
 
-Software Construction CEP (SEN-311), BSE, Bahria University Karachi. Instructor: Engr. Wajiha Arif.
+Software Construction CEP (SEN-311), BSE, Bahria University Karachi. Instructor: Engr. Nauman.
 
 <div align="center">
 
