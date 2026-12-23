@@ -1,15 +1,14 @@
-// Small pages: People (roles), Contact advisor (EmailJS), Notifications, Settings.
+// Small pages: People (roles), Contact advisor (EmailJS), Settings.
 
 import emailjs from '@emailjs/browser'
-import { Bell, CheckCheck, Mail, Moon, Send, Sun } from 'lucide-react'
+import { Moon, Send, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../api/index.js'
-import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea, useConfirm, useToast } from '../../components/ui.jsx'
+import { Button, Card, Field, Input, PageHeader, Select, Spinner, Textarea, useConfirm, useToast } from '../../components/ui.jsx'
 import { ADVISOR_EMAIL, EMAILJS } from '../../config/env.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
-import { useNotifications } from '../../hooks/useNotifications.js'
 import { errorMessage } from '../../lib/utils.js'
 
 // ------------------------------------------------------------------ People
@@ -66,6 +65,7 @@ function Contact() {
     setSending(true)
     try {
       await emailjs.send(EMAILJS.serviceId, EMAILJS.templateId, params, { publicKey: EMAILJS.publicKey })
+      api.notifications.advisorMessage(params.subject).catch(() => {}) // the email is out; the heads-up is a bonus
       toast.success('Sent to the advisor'); setForm({ subject: '', message: '' })
     } catch (err) { toast.error(`Could not send: ${err?.text ?? errorMessage(err)}`) } finally { setSending(false) }
   }
@@ -80,24 +80,6 @@ function Contact() {
             {!configured && <span className="text-xs text-faint">{ADVISOR_EMAIL ? 'EmailJS is not configured, so this opens your mail app.' : 'EmailJS is not configured yet.'}</span>}</div>
         </form>
       </Card>
-    </>
-  )
-}
-
-// ------------------------------------------------------------------ Notifications
-function Notifications() {
-  const n = useNotifications()
-  return (
-    <>
-      <PageHeader title="Notifications" actions={n.unread > 0 && <Button variant="outline" icon={CheckCheck} onClick={n.markAllRead}>Mark all read</Button>} />
-      {n.items.length === 0 ? <EmptyState icon={Bell} title="Nothing new">You are told here when a timetable that affects you is published.</EmptyState> : (
-        <Card className="divide-y divide-line">{n.items.map((x) => (
-          <button key={x.id} onClick={() => !x.is_read && n.markRead(x.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-raised/60">
-            <Mail size={16} className={x.is_read ? 'mt-1 text-faint' : 'mt-1 text-accent'} />
-            <span><b className={x.is_read ? 'font-medium text-muted' : ''}>{x.title}</b><span className="block text-sm text-muted">{x.body}</span><span className="text-xs text-faint">{new Date(x.created_at).toLocaleString()}</span></span>
-            {!x.is_read && <Badge tone="warn" className="ml-auto">new</Badge>}
-          </button>))}</Card>
-      )}
     </>
   )
 }
@@ -131,4 +113,4 @@ function Settings() {
   )
 }
 
-export default { Users, Contact, Notifications, Settings }
+export default { Users, Contact, Settings }

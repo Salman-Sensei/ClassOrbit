@@ -42,7 +42,7 @@ Faculty and students then see only their own timetable.
 | 2 | Click **Generate** to get a complete draft | **Generate** |
 | 3 | Click a class, then click a green slot to move it | **Edit draft** |
 | 4 | Run the independent clash check | **Clash report** |
-| 5 | Publish. Faculty and students are notified | **Publish** |
+| 5 | Publish. Everyone is notified | **Publish** |
 
 <table>
   <tr>
@@ -69,6 +69,7 @@ Faculty and students then see only their own timetable.
 - **Versions.** Every run is a new version. Draft, published and archived.
 - **PDF and print.** Download any section, teacher, room or level as an A4 landscape PDF.
 - **Three roles.** Advisor, faculty, student. Access is enforced by the database (Row Level Security).
+- **Notifications.** A live list under the bell, and web push that arrives even when the app is closed.
 - **Contact advisor.** Built-in form that sends through EmailJS.
 - **Slate and Paper themes.** Dark like a lecture hall board, or light like the printed timetable.
 
@@ -107,15 +108,17 @@ flowchart LR
     A -->|reads and saves| B[(Supabase<br/>Postgres + Auth + RLS)]
     B --> F[SQL functions<br/>save_timetable<br/>publish_timetable<br/>unpublish_timetable]
     A -->|Contact advisor| E[EmailJS]
+    B -->|new notification| P[Edge Function<br/>send-push]
+    P -->|web push| A
     V[Vercel] -->|hosts the static app| A
 ```
 
-There is **no custom server**. The browser talks to Supabase directly. The scheduler is plain JavaScript and runs in the browser. Atomic logic (saving and publishing a timetable) lives in SQL functions inside the database.
+There is **no custom server**. The browser talks to Supabase directly; one small Edge Function sends push notifications. The scheduler is plain JavaScript and runs in the browser. Atomic logic (saving and publishing a timetable) lives in SQL functions inside the database.
 
 ## Connect the real database (Supabase)
 
 1. Create a Supabase project. In **SQL Editor** run these files in this order:
-   `supabase/migrations/20261201000001_schema.sql`, `..._rls.sql`, `..._functions.sql`, `..._unpublish.sql`, then `supabase/seed.sql`.
+   `supabase/migrations/20261201000001_schema.sql`, `..._rls.sql`, `..._functions.sql`, `..._unpublish.sql`, `..._notifications.sql`, then `supabase/seed.sql`.
 2. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
    (Project Settings, API). Restart `npm run dev`.
 3. For local development only, you can turn off **Authentication, Providers, Email, Confirm email**
@@ -132,6 +135,42 @@ There is **no custom server**. The browser talks to Supabase directly. The sched
 > `.env` is ignored by Git. Never commit it. `VITE_*` values are visible in the browser, so use only the Supabase **publishable** key, never a service-role key.
 
 `supabase/seed.sql` is generated. To change data, edit `src/data/fall2026.js` and run `npm run seed:sql`.
+
+## Notifications and push
+
+The database creates notifications itself (triggers and functions in `..._notifications.sql`), in the same transaction as the change.
+
+| Event | Who is told |
+| --- | --- |
+| Timetable generated, updated, published, withdrawn, deleted | Everyone |
+| Active semester changed | Everyone |
+| Class (offering) added, changed, removed | Its students, its teachers, coordinators |
+| Teacher availability | That teacher, coordinators |
+| Blocked periods | Faculty, coordinators |
+| Home room changed | Students of the section |
+| Semester, teacher, room, course or section added, changed, deleted | Coordinators |
+| New sign-up, "Contact advisor" email sent | Coordinators |
+| Role, teacher or section link changed | That person |
+
+The person who makes a change is not notified about it, except for timetable events. "Timetable updated" is sent at most
+once per 30 minutes per version, because the editor saves after every move.
+
+The in-app list only needs the migration. **Push** also needs these steps, once per Supabase project:
+
+1. Make a key pair: `npx web-push generate-vapid-keys`. Put both keys in `supabase/functions/.env`
+   (see `.env.example` next to it) and the public one in `.env` as `VITE_VAPID_PUBLIC_KEY`.
+2. Upload the keys and the function:
+   ```bash
+   npx supabase login
+   npx supabase secrets set --env-file supabase/functions/.env --remote=<project ref>
+   npx supabase functions deploy send-push --remote=<project ref>
+   ```
+3. Tell the database where the function is (the migration contains the address of our own project):
+   ```sql
+   update app_settings set value = 'https://<project ref>.supabase.co/functions/v1/send-push' where key = 'send_push_url';
+   ```
+
+Push needs HTTPS (or localhost). On iPhone and iPad it only works after **Add to Home Screen**.
 
 ## Deploy the front end on Vercel
 
@@ -153,7 +192,7 @@ There is **no custom server**. The browser talks to Supabase directly. The sched
 | `src/scheduler/` | The brain. Plain JavaScript, no React, no Supabase. Has its own tests |
 | `src/api/` | The Supabase client (the only file that talks to the database) |
 | `src/config/`, `context/`, `data/`, `hooks/`, `lib/`, `styles/` | Settings, shared state, source timetable data, helpers, global styles |
-| `supabase/` | Migrations (schema, security rules, functions) and the generated seed |
+| `supabase/` | Migrations (schema, security rules, functions, notifications), the push Edge Function and the generated seed |
 | `tools/` | Seed SQL generator |
 | `docs/` | Viva guide, project prompt, reference PDFs, screenshots |
 

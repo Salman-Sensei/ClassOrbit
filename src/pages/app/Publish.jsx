@@ -1,5 +1,5 @@
 // Publish: one click makes a draft visible to faculty and students. The database function
-// publish_timetable() checks completeness, archives the old version and notifies affected users.
+// publish_timetable() checks completeness, and archives the old version. The database then notifies everyone.
 
 import { Send, Trash2, Undo2 } from 'lucide-react'
 import { useMemo } from 'react'

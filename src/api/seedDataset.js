@@ -87,7 +87,6 @@ export function buildRawDataset() {
     blocked_slots: [],
     timetable_drafts: [],
     timetable_entries: [],
-    notifications: [],
     profiles: [],
     time_slots: TIME_SLOTS,
     fallLevels: FALL_LEVELS,

@@ -22,7 +22,6 @@ const My = lazy(() => import('./pages/app/My.jsx'))
 const misc = (name) => lazy(() => import('./pages/app/Misc.jsx').then((m) => ({ default: m.default[name] })))
 const Users = misc('Users')
 const Contact = misc('Contact')
-const Notifications = misc('Notifications')
 const Settings = misc('Settings')
 
 function Protected({ children, coordinatorOnly }) {
@@ -74,7 +73,6 @@ export default function App() {
           <Route path="users" element={<C><Users /></C>} />
           <Route path="my" element={<My />} />
           <Route path="contact" element={<Contact />} />
-          <Route path="notifications" element={<Notifications />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<NotFound />} />

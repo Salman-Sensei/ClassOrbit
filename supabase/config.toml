@@ -1,0 +1,5 @@
+# Read by the Supabase CLI when it deploys the Edge Function.
+# The database calls it without a user token, so JWT checking is off. That is safe: the function takes
+# no input. A call only means "look in the outbox", and each notification is handed out once.
+[functions.send-push]
+verify_jwt = false

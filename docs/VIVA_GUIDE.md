@@ -34,8 +34,10 @@ timetable for the real department data in about 0.1 seconds.
 
 ## SQL / backend code to know
 - `save_timetable(...)`: saves a whole timetable in one transaction (all or nothing).
-- `publish_timetable(id)`: checks every offering has all its periods, archives the old version, notifies affected users.
-- `unpublish_timetable(id)`: coordinator only; a published version goes back to a draft, users stop seeing it and are notified.
+- `publish_timetable(id)`: checks every offering has all its periods, archives the old version.
+- `unpublish_timetable(id)`: coordinator only; a published version goes back to a draft, users stop seeing it.
+- Notifications (`..._notifications.sql`): triggers create them in the same transaction as the change; timetable events go to everyone.
+  New rows wake the Edge Function `send-push` through `pg_net`, which sends the web push.
 - `save_offering(...)`, `set_active_semester(...)`: also atomic.
 - RLS policies (`..._rls.sql`): coordinator can do everything; faculty see published entries of their teacher; students see their section.
 - No custom server: the browser talks to Supabase directly; `src/api/supabaseApi.js` is the only file that does.

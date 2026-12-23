@@ -159,6 +159,16 @@ export function PasswordInput({ className, onKeyUp, onBlur, ...props }) {
 export const Select = ({ children, ...props }) => <select {...props} className={cn(inputClass, 'pr-8', props.className)}>{children}</select>
 export const Textarea = (props) => <textarea {...props} className={cn(inputClass, 'h-auto min-h-24 py-2', props.className)} />
 
+/** On / off switch. Give it an id and put a <label htmlFor> next to it. */
+export function Switch({ checked, onChange, className, ...rest }) {
+  return (
+    <button {...rest} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
+      className={cn('relative h-6 w-10 shrink-0 rounded-full border transition disabled:opacity-50', checked ? 'border-accent bg-accent' : 'border-line-strong bg-raised', className)}>
+      <span className={cn('absolute left-0.5 top-1/2 size-4 -translate-y-1/2 rounded-full transition-transform', checked ? 'translate-x-[1.125rem] bg-accent-ink' : 'bg-muted')} />
+    </button>
+  )
+}
+
 /** A row of toggle chips. value = array of ids. */
 export function ChipPicker({ options, value, onChange, max }) {
   const toggle = (id) => {

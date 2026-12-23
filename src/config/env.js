@@ -14,5 +14,8 @@ export const EMAILJS = {
   publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
 }
 
+// Public half of the key pair that signs push notifications. Without it the push switch is disabled.
+export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || ''
+
 // Used by the "Contact advisor" form when EmailJS is not configured (opens the mail app instead).
 export const ADVISOR_EMAIL = import.meta.env.VITE_ADVISOR_EMAIL || ''

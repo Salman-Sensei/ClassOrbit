@@ -95,20 +95,10 @@ export default {
   },
 
   availability: {
-    async setTeacher(teacherId, slots) {
-      unwrap(await supabase.from('teacher_availability').delete().eq('teacher_id', teacherId))
-      if (slots.length) {
-        unwrap(await supabase.from('teacher_availability').insert(slots.map((s) => ({ teacher_id: teacherId, day: s.day, period: s.period }))))
-      }
-    },
+    async setTeacher(teacherId, slots) { unwrap(await supabase.rpc('set_teacher_availability', { p_teacher_id: teacherId, p_slots: slots })) },
   },
   blocked: {
-    async set(semesterId, slots) {
-      unwrap(await supabase.from('blocked_slots').delete().eq('semester_id', semesterId))
-      if (slots.length) {
-        unwrap(await supabase.from('blocked_slots').insert(slots.map((s) => ({ semester_id: semesterId, day: s.day, period: s.period, reason: s.reason ?? null }))))
-      }
-    },
+    async set(semesterId, slots) { unwrap(await supabase.rpc('set_blocked_slots', { p_semester_id: semesterId, p_slots: slots })) },
   },
 
   // ------------------------------------------------------------------ timetables
@@ -134,20 +124,40 @@ export default {
   },
 
   // ------------------------------------------------------------------ notifications
+  // Rows are created by triggers and functions in the database, never from here.
+  // Row Level Security limits every call to the signed-in user's own notifications.
   notifications: {
-    async list() { return unwrap(await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)) },
-    async markRead(id) { unwrap(await supabase.from('notifications').update({ is_read: true }).eq('id', id)) },
-    async markAllRead() {
-      if (!currentProfile?.id) return
-      unwrap(await supabase.from('notifications').update({ is_read: true }).eq('user_id', currentProfile.id).eq('is_read', false))
+    async list({ limit, beforeId }) {
+      let query = supabase.from('notifications').select('*').order('id', { ascending: false }).limit(limit)
+      if (beforeId) query = query.lt('id', beforeId)
+      return unwrap(await query)
     },
-    subscribe(cb) {
-      if (!currentProfile?.id) return () => {}
-      // Realtime: the browser is told the moment publish_timetable() inserts a notification for this user
-      const channel = supabase.channel(`notifications-${currentProfile.id}`)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${currentProfile.id}` }, cb)
+    async unreadCount() {
+      const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('is_read', false)
+      unwrap({ error })
+      return count ?? 0
+    },
+    async markRead(id) { unwrap(await supabase.from('notifications').update({ is_read: true }).eq('id', id)) },
+    async markAllRead(userId) { unwrap(await supabase.from('notifications').update({ is_read: true }).eq('user_id', userId).eq('is_read', false)) },
+    async remove(id) { unwrap(await supabase.from('notifications').delete().eq('id', id)) },
+    async removeAll(userId) { unwrap(await supabase.from('notifications').delete().eq('user_id', userId)) },
+    /** Calls cb(row) the moment a notification for this user is created (Supabase Realtime). */
+    subscribe(userId, cb) {
+      // A unique name per subscription: joining an already open channel again throws and takes the page down.
+      const channel = supabase.channel(`notifications-${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (payload) => cb(payload.new))
         .subscribe()
       return () => supabase.removeChannel(channel)
     },
+    /** Tells the coordinators that a "Contact advisor" email is waiting. */
+    async advisorMessage(subject) { unwrap(await supabase.rpc('notify_advisor_message', { p_subject: subject })) },
+  },
+
+  // Browsers that receive web push. The Edge Function supabase/functions/send-push reads this table.
+  push: {
+    async save({ endpoint, keys }) {
+      unwrap(await supabase.rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_user_agent: navigator.userAgent }))
+    },
+    async remove(endpoint) { unwrap(await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)) },
   },
 }

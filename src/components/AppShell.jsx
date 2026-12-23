@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Cog, DoorOpen, GraduationCap,
+  BookOpen, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Cog, DoorOpen, GraduationCap,
   LayoutDashboard, LayoutGrid, LogOut, Mail, Menu, MousePointerClick, Moon, Send, Settings, ShieldCheck, Sun,
   UserCog, Users, X,
 } from 'lucide-react'
@@ -8,10 +8,13 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../context/AuthContext.jsx'
 import { useData } from '../context/DataContext.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
-import { useNotifications } from '../hooks/useNotifications.js'
+import { NotificationsProvider } from '../context/NotificationsContext.jsx'
+import { releasePush } from '../lib/push.js'
 import { cn, initials } from '../lib/utils.js'
 import Logo from './Logo.jsx'
-import { Badge, IconButton, Select, Spinner, useToast } from './ui.jsx'
+import NotificationBell from './notifications/NotificationBell.jsx'
+import PushBanner from './notifications/PushBanner.jsx'
+import { Badge, IconButton, Select, Spinner } from './ui.jsx'
 
 const NAV = {
   coordinator: [
@@ -58,10 +61,8 @@ export default function AppShell() {
   const { profile, role, signOut } = useAuth()
   const data = useData()
   const { isDark, toggle } = useTheme()
-  const toast = useToast()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const notifications = useNotifications(() => toast.info('A new timetable was published.'))
 
   const groups = NAV[role] ?? []
   const { pathname } = useLocation()
@@ -70,7 +71,10 @@ export default function AppShell() {
     const item = groups.flatMap((g) => g.items).find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)))
     document.title = `${item ? item.label : 'Workspace'} · ClassOrbit`
   }, [pathname, groups])
-  const leave = async () => { await signOut(); navigate('/') }
+  const leave = async () => {
+    await releasePush().catch(() => {}) // this browser stops getting push for an account that is signed out
+    await signOut(); navigate('/')
+  }
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-5 overflow-y-auto p-4" aria-label="Main">
@@ -97,6 +101,7 @@ export default function AppShell() {
   )
 
   return (
+    <NotificationsProvider>
     <div className="flex min-h-screen">
       <a href="#app-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink">Skip to content</a>
       <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-panel lg:block">{sidebar}</aside>
@@ -121,10 +126,7 @@ export default function AppShell() {
           {data.semester && role !== 'coordinator' && <Badge tone="lagoon">{data.semester.name}</Badge>}
           <div className="ml-auto flex items-center gap-1">
             <IconButton icon={isDark ? Sun : Moon} label={isDark ? 'Switch to paper theme' : 'Switch to slate theme'} onClick={toggle} />
-            <NavLink to="/app/notifications" className="relative grid size-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink" aria-label={`Notifications, ${notifications.unread} unread`}>
-              <Bell size={18} />
-              {notifications.unread > 0 && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-ink">{notifications.unread}</span>}
-            </NavLink>
+            <NotificationBell />
             <NavLink to="/app/settings" className="ml-1 flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-raised" aria-label="Settings">
               <span className="grid size-8 place-items-center rounded-full bg-raised text-xs font-semibold">{initials(profile?.full_name)}</span>
               <span className="hidden text-left text-sm leading-tight md:block">{profile?.full_name}<br /><span className="text-xs text-muted">{role}</span></span>
@@ -134,9 +136,11 @@ export default function AppShell() {
         </header>
 
         <main id="app-main" className="print-area mx-auto w-full max-w-[88rem] flex-1 px-4 py-6 sm:px-6">
+          <PushBanner />
           {data.loading ? <Spinner label="Loading the department data" /> : data.error ? <p className="text-danger">Could not load data: {data.error.message}</p> : <Outlet />}
         </main>
       </div>
     </div>
+    </NotificationsProvider>
   )
 }
