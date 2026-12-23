@@ -16,7 +16,8 @@
 ![Supabase](https://img.shields.io/badge/Supabase-1c1c1c?style=for-the-badge&logo=supabase&logoColor=3ecf8e)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
-![Tests](https://img.shields.io/badge/tests-28_passing-3fd0c9?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-36_passing-3fd0c9?style=flat-square)
+[![CI](https://github.com/Salman-Sensei/ClassOrbit/actions/workflows/ci.yml/badge.svg)](https://github.com/Salman-Sensei/ClassOrbit/actions/workflows/ci.yml)
 ![Units](https://img.shields.io/badge/Fall_2026-174%2F174_units_placed-ffb627?style=flat-square)
 ![Clashes](https://img.shields.io/badge/clashes-0-2ea043?style=flat-square)
 ![JS](https://img.shields.io/badge/plain-JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black)
@@ -95,10 +96,68 @@ Without the two keys the app shows a "Supabase is not connected" screen instead 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the app locally |
-| `npm test` | Run the tests |
-| `npm run build` | Production build |
-| `npm run preview` | Serve the production build |
+| `npm test` | Run all Vitest tests once |
+| `npm run test:watch` | Run Vitest in watch mode while developing |
+| `npm run build` | Create the production build |
+| `npm run preview` | Serve the production build locally |
 | `npm run seed:sql` | Regenerate `supabase/seed.sql` from `src/data/fall2026.js` |
+
+## Testing and CI
+
+### Current automated tests
+
+ClassOrbit currently has **36 automated tests across 4 test files**, using Vitest:
+
+| Test file | Tests | What it covers |
+| --- | ---: | --- |
+| `src/scheduler/__tests__/scheduler.test.js` | 26 | Scheduling rules, clashes, labs, rooms, combined classes, backtracking and manual edits |
+| `src/scheduler/__tests__/quality.test.js` | 4 | Timetable quality score, gaps, long teaching runs and late finishes |
+| `src/lib/__tests__/notifications.test.js` | 4 | Notification labels, relative time formatting and push-key decoding |
+| `src/api/__tests__/realData.test.js` | 2 | Fall 2026 source dataset and a complete clash-free generated timetable |
+
+Run the suite with:
+
+```bash
+npm test
+```
+
+> `realData.test.js` tests the repository's local Fall 2026 data and scheduler. It is a useful data/regression test, but it does **not** connect to Supabase and is not a database integration test.
+
+### Continuous integration
+
+GitHub Actions runs the current CI workflow on pushes to `main` and on pull requests. It:
+
+1. Checks out the repository and sets up Node.js 22.
+2. Installs the locked dependencies with `npm ci`.
+3. Runs `npm test`.
+4. Runs `npm run build` to verify that the production app compiles.
+
+A failed test or build causes the workflow to fail. See the [CI workflow](.github/workflows/ci.yml) and [recent workflow runs](https://github.com/Salman-Sensei/ClassOrbit/actions).
+
+### Integration testing: recommended next step
+
+The current suite primarily tests JavaScript functions in isolation and with local timetable data. It does not yet verify the complete Supabase authentication/database boundary. Integration testing is recommended because user roles and timetable visibility depend on PostgreSQL Row Level Security (RLS), triggers and SQL functions.
+
+The next integration-test layer should run against a local Supabase database and cover:
+
+> [!IMPORTANT]
+> A security review found that the current `profiles: update own` RLS policy checks that a user cannot change their own `role` or `teacher_id`, but it does not compare `section_id` with the user's existing section. Add that check in a **new migration** before production, then cover it with an integration test. Do not edit an already-applied migration.
+
+- **Sign-up and profile creation:** a new Auth user gets a matching `profiles` row with the default `student` role.
+- **Profile permissions:** verify that users cannot promote themselves or change their own faculty/section assignment, while coordinators can manage user-role links. In particular, check that the self-update RLS policy protects `section_id` as well as `role` and `teacher_id`.
+- **Timetable privacy:** students see only published entries for their assigned section; faculty see only published entries they teach; coordinators can access drafts.
+- **Privileged operations:** non-coordinators cannot save, publish or unpublish timetables.
+- **Database constraints:** duplicate room, teacher or section bookings are rejected by PostgreSQL.
+
+Supabase supports database tests with pgTAP. After adding SQL tests under `supabase/tests/`, run them locally with Docker and the Supabase CLI:
+
+```bash
+npx supabase start
+npx supabase db reset
+npx supabase test db
+```
+
+These database integration tests are **not part of the current 36-test count yet**. Browser-level end-to-end tests with Playwright can be added later for a complete coordinator-to-student publish workflow.
 
 ## Architecture
 
@@ -114,6 +173,49 @@ flowchart LR
 ```
 
 There is **no custom server**. The browser talks to Supabase directly; one small Edge Function sends push notifications. The scheduler is plain JavaScript and runs in the browser. Atomic logic (saving and publishing a timetable) lives in SQL functions inside the database.
+
+## Authentication and access control
+
+ClassOrbit uses **Supabase Auth** for account registration, login and session management. The application does not store user passwords in its own `profiles` table.
+
+### Sign-up flow
+
+1. The user submits their name, email and password through `src/pages/Login.jsx`.
+2. `src/api/supabaseApi.js` sends the registration request to `supabase.auth.signUp()`.
+3. A database trigger (`on_auth_user_created`) runs `public.handle_new_user()` after the Auth user is created.
+4. The trigger creates a matching row in `public.profiles`, using the Auth user's UUID and submitted name. New profiles default to the `student` role.
+5. A coordinator assigns faculty/student links from the **People** page. Coordinator access is granted manually by an administrator through the database; users cannot choose that role during sign-up.
+
+### Login and session flow
+
+1. `Login.jsx` calls `signIn()` from `AuthContext`.
+2. `supabaseApi.js` calls `supabase.auth.signInWithPassword()`.
+3. Supabase Auth validates the credentials and returns a session.
+4. `AuthContext.jsx` restores the session on app startup and listens for authentication changes.
+5. `supabaseApi.js` fetches the matching `profiles` row using the authenticated user's UUID. The profile supplies the application role and faculty/student association.
+6. `src/App.jsx` uses the session and role to show the appropriate routes.
+
+### Authorization and database security
+
+The application has three roles:
+
+| Role | Access |
+| --- | --- |
+| `coordinator` | Manages setup data, generates and edits drafts, and publishes timetables |
+| `faculty` | Reads published timetable entries assigned to their teacher record |
+| `student` | Reads published timetable entries for their assigned section |
+
+React route guards improve the user experience, but they are not the security boundary. PostgreSQL **Row Level Security (RLS)** in `supabase/migrations/20261201000002_rls.sql` checks database access independently. SQL functions such as `save_timetable()` and `publish_timetable()` also check that the caller is a coordinator before performing privileged operations.
+
+### Credentials, tokens and environment variables
+
+- Passwords are submitted to Supabase Auth; ClassOrbit does not store plaintext passwords in its application tables.
+- The Supabase JavaScript client manages the login session, including access-token refresh. ClassOrbit does not manually create JWTs or refresh tokens.
+- The browser uses `VITE_SUPABASE_PUBLISHABLE_KEY`. Vite variables are included in the client bundle, so this key must be treated as public.
+- Never put a Supabase service-role/secret key in a `VITE_*` variable or commit it to Git.
+- The push Edge Function uses server-side Supabase/VAPID secrets configured with Supabase secrets. Its private VAPID key must never be exposed to the browser.
+
+For the implementation, see `src/context/AuthContext.jsx`, `src/api/supabaseApi.js`, `src/config/env.js`, `src/App.jsx`, and the `profiles`/RLS SQL migrations.
 
 ## Connect the real database (Supabase)
 
@@ -186,13 +288,15 @@ Push needs HTTPS (or localhost). On iPhone and iPad it only works after **Add to
 
 | Folder | What is inside |
 | --- | --- |
-| `src/main.jsx`, `src/App.jsx` | App start and routes with access control |
+| `src/main.jsx`, `src/App.jsx` | App start, routes and frontend route guards |
+| `src/context/AuthContext.jsx` | Shared Supabase session, profile and role state |
+| `src/api/supabaseApi.js` | Supabase Auth and database API calls |
 | `src/pages/` | Landing, login, and the advisor, faculty and student pages |
 | `src/components/` | Timetable grid, app shell, logo, landing 3D scene |
 | `src/scheduler/` | The brain. Plain JavaScript, no React, no Supabase. Has its own tests |
 | `src/api/` | The Supabase client (the only file that talks to the database) |
 | `src/config/`, `context/`, `data/`, `hooks/`, `lib/`, `styles/` | Settings, shared state, source timetable data, helpers, global styles |
-| `supabase/` | Migrations (schema, security rules, functions, notifications), the push Edge Function and the generated seed |
+| `supabase/` | Migrations (schema, RLS policies, SQL functions, notifications), the push Edge Function and generated seed |
 | `tools/` | Seed SQL generator |
 | `docs/` | Viva guide, project prompt, reference PDFs, screenshots |
 
